@@ -33,13 +33,15 @@ class CreateNewUser implements CreatesNewUsers
                 Rule::unique(User::class),
             ],
             'password' => $this->passwordRules(),
-        ])->validate();
+            'terms' => ['accepted'],
+        ], ['terms.accepted' => 'Please confirm you\'re 18 or over and agree to the customer terms.'])->validate();
 
         return User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
             'role' => UserRole::Customer,
+            'terms_accepted_at' => now(),
         ]);
     }
 }

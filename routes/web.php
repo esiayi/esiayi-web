@@ -16,6 +16,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+Route::prefix('legal')->name('legal.')->group(function () {
+    Route::view('/terms', 'legal.terms')->name('terms');
+    Route::view('/detailers', 'legal.detailer-terms')->name('detailers');
+    Route::view('/privacy', 'legal.privacy')->name('privacy');
+    Route::view('/cookies', 'legal.cookies')->name('cookies');
+    Route::view('/courtesy-car', 'legal.hire-terms')->name('hire');
+});
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
 Route::post('/waitlist', function (Request $request) {

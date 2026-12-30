@@ -55,7 +55,7 @@
                 @error('photo') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
             <button class="btn btn-primary" wire:loading.attr="disabled">Send for checking</button>
-            <p class="text-xs text-zinc-500">Only ESIAYI staff see your licence. It's stored privately and used only for courtesy car hire.</p>
+            <p class="text-xs text-zinc-500">Only ESIAYI staff see your licence. It's stored privately and used only for courtesy car hire, as our <a href="{{ route('legal.privacy') }}" class="underline" target="_blank">privacy policy</a> explains. Hiring a car is covered by our <a href="{{ route('legal.hire') }}" class="underline" target="_blank">courtesy car hire terms</a>.</p>
         </form>
     @endif
 </div>

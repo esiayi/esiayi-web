@@ -79,12 +79,19 @@ it('lists upcoming bookings', function () {
 });
 
 it('signs new people up as customers and asks them to confirm their email', function () {
-    $this->post('/register', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])
+    $this->post('/register', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password', 'terms' => '1'])
         ->assertRedirect('/');
 
     $user = User::firstWhere('email', 'ada@example.com');
-    expect($user->role)->toBe(UserRole::Customer)->and($user->hasVerifiedEmail())->toBeFalse();
+    expect($user->role)->toBe(UserRole::Customer)->and($user->hasVerifiedEmail())->toBeFalse()->and($user->terms_accepted_at)->not->toBeNull();
     $this->get('/account/cars')->assertRedirect(route('verification.notice'));
+});
+
+it("won't sign anyone up who hasn't agreed to the terms", function () {
+    $this->post('/register', ['name' => 'Ada', 'email' => 'ada@example.com', 'password' => 'a-long-password', 'password_confirmation' => 'a-long-password'])
+        ->assertSessionHasErrors('terms');
+
+    expect(User::where('email', 'ada@example.com')->exists())->toBeFalse();
 });
 
 it('lets a customer add and remove cars', function () {

@@ -99,7 +99,17 @@
                 </ul>
             </div>
         </div>
-        <div class="container-page"><p class="border-t border-white/10 py-6 text-xs">© {{ date('Y') }} ESIAYI Ltd</p></div>
+        <div class="container-page flex flex-col gap-3 border-t border-white/10 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+            @php $company = config('legal.company_name'); @endphp
+            <p>© {{ date('Y') }} {{ str_starts_with($company, '[') ? 'ESIAYI' : $company }}</p>
+            <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
+                <a href="{{ route('legal.terms') }}" class="hover:text-white">Terms</a>
+                <a href="{{ route('legal.detailers') }}" class="hover:text-white">Detailer terms</a>
+                <a href="{{ route('legal.privacy') }}" class="hover:text-white">Privacy</a>
+                <a href="{{ route('legal.cookies') }}" class="hover:text-white">Cookies</a>
+                <a href="{{ route('legal.hire') }}" class="hover:text-white">Courtesy car hire</a>
+            </nav>
+        </div>
     </footer>
 
     <x-toast />

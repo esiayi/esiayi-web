@@ -32,7 +32,9 @@
         >
             <div x-ref="element" class="min-h-24"></div>
             <p x-show="error" x-text="error" class="mt-3 text-sm text-red-600"></p>
-            <button type="button" x-on:click="pay" x-bind:disabled="paying || ! elements" class="btn btn-primary mt-5 w-full">
+            {{-- Paying is the moment the contract is made, so the terms and the request to start within 14 days are stated here. --}}
+            <p class="mt-5 text-sm text-zinc-600">By paying you agree to the <a href="{{ route('legal.terms') }}" class="link" target="_blank">customer terms</a>@if ($withCar) and the <a href="{{ route('legal.hire') }}" class="link" target="_blank">courtesy car hire terms</a>@endif, and ask for the job to be done on the date you chose. You can still cancel as the terms explain.</p>
+            <button type="button" x-on:click="pay" x-bind:disabled="paying || ! elements" class="btn btn-primary mt-4 w-full">
                 <span x-show="! paying">Pay now</span>
                 <span x-show="paying">Paying…</span>
             </button>

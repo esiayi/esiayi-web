@@ -19,11 +19,27 @@ it('signs people up through the portal as detailers', function () {
             'email' => 'sam@example.com',
             'password' => 'a-long-password-123',
             'passwordConfirmation' => 'a-long-password-123',
+            'terms' => true,
         ])
         ->call('register')
         ->assertHasNoFormErrors();
 
-    expect(User::firstWhere('email', 'sam@example.com')->role)->toBe(UserRole::Detailer);
+    $user = User::firstWhere('email', 'sam@example.com');
+    expect($user->role)->toBe(UserRole::Detailer)->and($user->terms_accepted_at)->not->toBeNull();
+});
+
+it("won't list a detailer who hasn't agreed to the detailer terms", function () {
+    Livewire::test(Register::class)
+        ->fillForm([
+            'name' => 'Sam Shine',
+            'email' => 'sam@example.com',
+            'password' => 'a-long-password-123',
+            'passwordConfirmation' => 'a-long-password-123',
+        ])
+        ->call('register')
+        ->assertHasFormErrors(['terms' => 'accepted']);
+
+    expect(User::where('email', 'sam@example.com')->exists())->toBeFalse();
 });
 
 it('creates a pending business owned by the detailer', function () {

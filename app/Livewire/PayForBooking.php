@@ -40,9 +40,12 @@ class PayForBooking extends Component
 
     public function render(StripeGateway $stripe)
     {
+        $booking = Booking::findOrFail($this->bookingId);
+
         return view('livewire.pay-for-booking', [
             'publishableKey' => $stripe->publishableKey(),
-            'returnUrl' => route('bookings.return', Booking::findOrFail($this->bookingId)),
+            'returnUrl' => route('bookings.return', $booking),
+            'withCar' => $booking->rental()->exists(),
         ]);
     }
 }

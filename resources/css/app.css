@@ -99,6 +99,36 @@
     .nav-link {
         @apply inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-semibold transition hover:bg-current/10;
     }
+    .legal {
+        @apply text-[16px] leading-relaxed text-zinc-700;
+    }
+    .legal h2 {
+        @apply mt-12 scroll-mt-28 border-t border-zinc-200 pt-8 text-2xl font-semibold tracking-tight text-ink first-of-type:mt-0 first-of-type:border-0 first-of-type:pt-0;
+    }
+    .legal h3 {
+        @apply mt-6 text-lg font-semibold text-ink;
+    }
+    .legal p, .legal ul, .legal ol, .legal table {
+        @apply mt-4;
+    }
+    .legal ul {
+        @apply list-disc space-y-2 pl-5;
+    }
+    .legal ol {
+        @apply list-decimal space-y-2 pl-5;
+    }
+    .legal a {
+        @apply font-semibold text-ink underline underline-offset-2;
+    }
+    .legal table {
+        @apply w-full text-left text-sm;
+    }
+    .legal th {
+        @apply border-b border-zinc-300 py-2 pr-4 font-semibold text-ink;
+    }
+    .legal td {
+        @apply border-b border-zinc-200 py-2 pr-4 align-top;
+    }
     .link {
         @apply font-semibold text-ink underline underline-offset-2 hover:text-zinc-600;
     }
