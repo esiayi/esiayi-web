@@ -27,6 +27,11 @@ final class HoldSlot
 {
     private const EXCLUSION_VIOLATION = '23P01';
 
+    // Advisory lock namespaces. Always taken in this order: the business, then the fleet.
+    private const LOCK_BUSINESS = 1;
+
+    private const LOCK_FLEET = 2;
+
     public function __construct(private ExpireHolds $expireHolds, private ReserveCourtesyCar $reserveCar) {}
 
     /**
@@ -78,6 +83,13 @@ final class HoldSlot
         foreach ($stationIds as $stationId) {
             try {
                 return DB::transaction(function () use ($stationId, $customer, $business, $service, $vehicle, $mode, $startsAt, $quote, $address, $location, $notes, $courtesyCar, $carPence, $fee) {
+                    // Holds for one business, and for the shared fleet, queue here instead of colliding in the
+                    // exclusion constraints, where simultaneous clashing inserts deadlock. The constraints stay the guarantee.
+                    DB::select('SELECT pg_advisory_xact_lock(?, ?)', [self::LOCK_BUSINESS, $business->id]);
+                    if ($courtesyCar) {
+                        DB::select('SELECT pg_advisory_xact_lock(?, ?)', [self::LOCK_FLEET, 0]);
+                    }
+
                     ($this->expireHolds)($stationId);
 
                     $station = Station::findOrFail($stationId);
@@ -120,7 +132,7 @@ final class HoldSlot
                     $booking->events()->create(['to_status' => BookingStatus::PendingPayment, 'actor_id' => $customer->id]);
 
                     return $booking;
-                });
+                }, attempts: 3);
             } catch (QueryException $e) {
                 if ($e->getCode() !== self::EXCLUSION_VIOLATION) {
                     throw $e;
