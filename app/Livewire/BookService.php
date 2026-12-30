@@ -10,6 +10,7 @@ use App\Domain\Bookings\Exceptions\SlotTaken;
 use App\Domain\Bookings\Support\Availability;
 use App\Domain\Bookings\Support\Quote;
 use App\Domain\Catalogue\Models\Service;
+use App\Domain\Fleet\Support\FleetAvailability;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Livewire\Forms\VehicleForm;
 use App\Support\Postcodes;
@@ -52,6 +53,8 @@ class BookService extends Component
     public string $postcode = '';
 
     public string $notes = '';
+
+    public bool $courtesyCar = false;
 
     public bool $addingVehicle = false;
 
@@ -152,8 +155,44 @@ class BookService extends Component
         })->map->all()->all();
     }
 
+    /**
+     * Whether a courtesy car can go with the chosen time: unit jobs only, with an approved driver check and a free car.
+     *
+     * @return array{show: bool, available: bool, reason: ?string}
+     */
+    #[Computed]
+    public function carOffer(): array
+    {
+        if (! config('fleet.enabled') || $this->mode !== ServiceMode::Unit->value) {
+            return ['show' => false, 'available' => false, 'reason' => null];
+        }
+
+        if (! $this->startsAt || ! $this->quote) {
+            return ['show' => true, 'available' => false, 'reason' => 'Pick a time to see if a car is free.'];
+        }
+
+        $start = CarbonImmutable::parse($this->startsAt);
+
+        if (! auth()->user()->latestDriverCheck()?->isValidOn($start)) {
+            return ['show' => true, 'available' => false, 'reason' => 'needs-check'];
+        }
+
+        if (FleetAvailability::freeCars($start, $start->addMinutes($this->quote->durationMin()))->isEmpty()) {
+            return ['show' => true, 'available' => false, 'reason' => 'No courtesy car is free at that time.'];
+        }
+
+        return ['show' => true, 'available' => true, 'reason' => null];
+    }
+
     public function updated(string $property): void
     {
+        if (in_array($property, ['mode', 'startsAt', 'date', 'vehicleId', 'week', 'courtesyCar'], true) || str_starts_with($property, 'addOnIds')) {
+            unset($this->carOffer);
+            if (! $this->carOffer['available']) {
+                $this->courtesyCar = false;
+            }
+        }
+
         if (in_array($property, ['vehicleId', 'mode', 'week'], true) || str_starts_with($property, 'addOnIds')) {
             $this->startsAt = '';
             if ($property !== 'week' && isset($this->days[$this->date]) === false) {
@@ -224,6 +263,7 @@ class BookService extends Component
                 addOnIds: $this->addOnIds,
                 address: ['address_line_1' => $this->addressLine1, 'address_line_2' => $this->addressLine2, 'town' => $this->town, 'postcode' => $this->postcode],
                 notes: $this->notes,
+                courtesyCar: $this->courtesyCar && $this->mode === ServiceMode::Unit->value,
             );
         } catch (SlotTaken $e) {
             $this->startsAt = '';

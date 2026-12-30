@@ -57,6 +57,38 @@
             </table>
         </div>
 
+        @if ($booking->rental && $booking->rental->status !== App\Domain\Fleet\Enums\RentalStatus::Cancelled)
+            @php $rental = $booking->rental; @endphp
+            <section class="card mt-6 p-5 text-sm">
+                <h2 class="font-semibold">Courtesy car</h2>
+                <p class="mt-1 text-zinc-700">{{ $rental->car->make_model }}, {{ $rental->car->gearbox }}, {{ $rental->car->registration }}</p>
+                <p class="mt-1 text-zinc-600">Pick up at the unit from {{ Format::local($rental->starts_at)->format('H:i') }}, back by {{ Format::local($rental->ends_at)->format('H:i') }}. Bring your driving licence.</p>
+                <p class="mt-1 text-zinc-600">{{ match ($rental->status) {
+                    App\Domain\Fleet\Enums\RentalStatus::Reserved => 'We hold a '.Format::money($rental->deposit_pence).' deposit on your card at pickup.',
+                    App\Domain\Fleet\Enums\RentalStatus::CheckedOut => 'Out with you. Your deposit is on hold.',
+                    App\Domain\Fleet\Enums\RentalStatus::DamageClaim => 'Returned. We charged '.Format::money($rental->damage_charged_pence).' for damage; the photos are below.',
+                    default => 'Returned. Your deposit has been released.',
+                } }}</p>
+                @if ($rental->inspections->isNotEmpty())
+                    <div class="mt-3 grid grid-cols-2 gap-4">
+                        @foreach ($rental->inspections as $inspection)
+                            <div>
+                                <p class="font-medium">{{ $inspection->stage === 'handover' ? 'At pickup' : 'At return' }}</p>
+                                <p class="text-zinc-500">{{ number_format($inspection->mileage) }} miles · fuel {{ $inspection->fuel_eighths }}/8</p>
+                                <div class="mt-2 grid grid-cols-3 gap-1">
+                                    @foreach ($inspection->photos as $path)
+                                        <a href="{{ Storage::disk(App\Domain\Bookings\Models\JobPhoto::disk())->temporaryUrl($path, now()->addMinutes(30)) }}" target="_blank" rel="noopener">
+                                            <img src="{{ Storage::disk(App\Domain\Bookings\Models\JobPhoto::disk())->temporaryUrl($path, now()->addMinutes(30)) }}" alt="Car photo" class="aspect-square w-full rounded object-cover">
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endif
+
         @if ($booking->photos->isNotEmpty())
             <section class="mt-8">
                 <h2 class="font-semibold">Photos</h2>

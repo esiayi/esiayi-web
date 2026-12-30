@@ -38,7 +38,7 @@ class BookingController
     {
         abort_unless($booking->customer_id === $request->user()->id, 404);
 
-        return view('bookings.show', ['booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues'])]);
+        return view('bookings.show', ['booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections'])]);
     }
 
     public function cancel(Request $request, Booking $booking, CancelBooking $cancel): RedirectResponse

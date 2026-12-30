@@ -31,4 +31,12 @@
             @endunless
         @endforelse
     </ul>
+
+    @if (config('fleet.enabled'))
+        <div class="card mt-10 p-5">
+            <h2 class="font-semibold">Courtesy cars</h2>
+            <p class="mt-1 text-sm text-zinc-600">Borrow one of our cars while yours is at a detailer's unit. We check your licence once first.</p>
+            <a href="{{ route('driver-check') }}" class="btn btn-secondary mt-4">{{ auth()->user()->latestDriverCheck()?->status->label() ?? 'Do the driver check' }}</a>
+        </div>
+    @endif
 </div>

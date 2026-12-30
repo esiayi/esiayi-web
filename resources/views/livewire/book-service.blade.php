@@ -151,6 +151,24 @@
                 @error('startsAt') <p class="mt-3 text-sm text-red-600">{{ $message }}</p> @enderror
             </section>
 
+            @if ($this->carOffer['show'])
+                <section class="card p-5">
+                    <h2 class="font-semibold">Courtesy car</h2>
+                    <label class="mt-3 flex items-start gap-3 text-sm {{ $this->carOffer['available'] ? 'cursor-pointer' : 'opacity-60' }}">
+                        <input type="checkbox" wire:model.live="courtesyCar" class="mt-0.5 rounded border-zinc-300" @disabled(! $this->carOffer['available'])>
+                        <span>
+                            <span class="font-medium">I need a car while mine is in, {{ Format::money(config('fleet.price_pence')) }}</span><br>
+                            <span class="text-zinc-500">Ready at their unit {{ config('fleet.pickup_before_minutes') }} minutes before your slot. We hold a {{ Format::money(config('fleet.deposit_pence')) }} deposit on your card at pickup and release it when the car comes back as it left.</span>
+                        </span>
+                    </label>
+                    @if ($this->carOffer['reason'] === 'needs-check')
+                        <p class="mt-3 text-sm text-zinc-600">You need a driver check first. It takes a day. <a href="{{ route('driver-check') }}" class="link">Send your licence</a></p>
+                    @elseif ($this->carOffer['reason'])
+                        <p class="mt-3 text-sm text-zinc-600">{{ $this->carOffer['reason'] }}</p>
+                    @endif
+                </section>
+            @endif
+
             <section class="card p-5">
                 <label for="notes" class="label">Anything they should know? <span class="font-normal text-zinc-500">(optional)</span></label>
                 <textarea id="notes" wire:model="notes" rows="3" class="input" placeholder="Parking, access, the state of the car"></textarea>
@@ -169,7 +187,10 @@
                             @foreach ($this->quote->items as $item)
                                 <tr><td class="py-1">{{ $item['name'] }}</td><td class="py-1 text-right">{{ Format::money($item['price_pence']) }}</td></tr>
                             @endforeach
-                            <tr class="border-t border-zinc-200 font-semibold"><td class="pt-3">Total</td><td class="pt-3 text-right">{{ Format::money($this->quote->totalPence()) }}</td></tr>
+                            @if ($courtesyCar)
+                                <tr><td class="py-1">Courtesy car</td><td class="py-1 text-right">{{ Format::money(config('fleet.price_pence')) }}</td></tr>
+                            @endif
+                            <tr class="border-t border-zinc-200 font-semibold"><td class="pt-3">Total</td><td class="pt-3 text-right">{{ Format::money($this->quote->totalPence() + ($courtesyCar ? config('fleet.price_pence') : 0)) }}</td></tr>
                         </tbody>
                     </table>
                     <p class="mt-1 text-sm text-zinc-500">Takes about {{ Format::duration($this->quote->durationMin()) }}</p>
