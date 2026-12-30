@@ -78,6 +78,7 @@ final class PayDetailer
         });
 
         if ($payout) {
+            $booking->loadMissing('business.owners');
             Notification::send($booking->business->owners, new PayoutSent($payout));
         }
 

@@ -18,6 +18,7 @@ final class ReportProblem
             throw new DomainException('Problems can be reported within '.config('bookings.problem_window_hours').' hours of the job finishing.');
         }
 
+        $booking->loadMissing('business.owners');
         $issue = $booking->issues()->create(['raised_by' => $customer->id, 'description' => trim($description), 'status' => 'open']);
 
         Notification::send($booking->business->owners, new ProblemReported($issue));

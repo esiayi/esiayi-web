@@ -19,6 +19,8 @@ final class JobProgress
 
     public function onTheWay(Booking $booking, User $actor): void
     {
+        $booking->loadMissing('customer');
+
         if ($booking->status !== BookingStatus::Confirmed || $booking->mode !== ServiceMode::Mobile || $booking->on_the_way_at) {
             throw new DomainException('Only a confirmed mobile job can be marked on the way, once.');
         }
@@ -44,6 +46,8 @@ final class JobProgress
     /** @param list<string> $photoPaths */
     public function complete(Booking $booking, User $actor, array $photoPaths, ?string $notes = null): void
     {
+        $booking->loadMissing('customer');
+
         DB::transaction(function () use ($booking, $actor, $photoPaths, $notes) {
             $booking->moveTo(BookingStatus::Completed, $actor);
             $booking->update(['completed_at' => now(), 'detailer_notes' => trim((string) $notes) ?: null]);

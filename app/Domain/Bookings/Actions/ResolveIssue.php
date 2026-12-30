@@ -16,6 +16,8 @@ final class ResolveIssue
 
     public function __invoke(BookingIssue $issue, User $staff, string $resolution, int $refundPence = 0): void
     {
+        $issue->loadMissing(['booking.customer', 'booking.payment']);
+
         if (! $staff->isStaff() || ! $issue->isOpen()) {
             throw new DomainException('Only staff can resolve an open problem.');
         }

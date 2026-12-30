@@ -20,7 +20,7 @@ class PayDetailers implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        PayDetailer::due()->orderBy('id')->each(function ($booking) use ($pay) {
+        PayDetailer::due()->with('business.owners')->orderBy('id')->each(function ($booking) use ($pay) {
             try {
                 $pay($booking);
             } catch (Throwable $e) {

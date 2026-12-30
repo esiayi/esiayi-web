@@ -23,6 +23,7 @@ final class CancelBooking
             throw new DomainException('Cancel as the customer or the detailer.');
         }
 
+        $booking->loadMissing(['payment', 'customer', 'business.owners']);
         $booking->moveTo($as, $actor, $reason);
 
         $refundable = $booking->payment?->refundablePence() ?? 0;

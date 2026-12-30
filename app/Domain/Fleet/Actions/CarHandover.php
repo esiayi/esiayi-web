@@ -29,6 +29,7 @@ final class CarHandover
     /** @param array{fuel_eighths: int, mileage: int, photos: list<string>, notes?: ?string} $inspection */
     public function handOver(Rental $rental, User $staff, array $inspection, string $signedName): void
     {
+        $rental->loadMissing(['booking.payment', 'car', 'customer']);
         $booking = $rental->booking;
 
         if ($rental->status !== RentalStatus::Reserved || ! in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::InProgress], true)) {
@@ -50,6 +51,8 @@ final class CarHandover
     /** @param array{fuel_eighths: int, mileage: int, photos: list<string>, notes?: ?string} $inspection */
     public function takeBack(Rental $rental, User $staff, array $inspection, int $damagePence = 0): void
     {
+        $rental->loadMissing(['booking.payment', 'car', 'customer']);
+
         if ($rental->status !== RentalStatus::CheckedOut) {
             throw new DomainException('Only a car that is out can be taken back.');
         }

@@ -59,9 +59,11 @@ class FakeStripe implements StripeGateway
                 default => 'succeeded',
             };
 
+            $charge = $status === 'requires_payment_method' ? null : $this->recordCharge($params['amount'], captured: $status === 'succeeded');
+
             return $this->paymentIntents[$id] = PaymentIntent::constructFrom([
                 'id' => $id, 'object' => 'payment_intent', 'status' => $status, 'client_secret' => $id.'_secret_x',
-                'latest_charge' => $status === 'succeeded' ? 'ch_'.Str::random(12) : null, ...$params,
+                'latest_charge' => $charge, ...$params,
             ]);
         });
     }
@@ -72,7 +74,7 @@ class FakeStripe implements StripeGateway
         $pi = $this->paymentIntents[$paymentIntentId];
 
         return $this->paymentIntents[$paymentIntentId] = PaymentIntent::constructFrom([
-            ...$pi->toArray(), 'status' => 'succeeded', 'latest_charge' => 'ch_'.Str::random(12), 'payment_method' => 'pm_'.Str::random(12),
+            ...$pi->toArray(), 'status' => 'succeeded', 'latest_charge' => $this->recordCharge($pi->amount, captured: true), 'payment_method' => 'pm_'.Str::random(12),
         ]);
     }
 
@@ -89,9 +91,10 @@ class FakeStripe implements StripeGateway
     public function capturePaymentIntent(string $id, int $amount, string $idempotencyKey): PaymentIntent
     {
         return $this->once('capturePaymentIntent', ['id' => $id, 'amount_to_capture' => $amount], $idempotencyKey, function () use ($id, $amount) {
-            return $this->paymentIntents[$id] = PaymentIntent::constructFrom([
-                ...$this->paymentIntents[$id]->toArray(), 'status' => 'succeeded', 'amount_received' => $amount, 'latest_charge' => 'ch_'.Str::random(12),
-            ]);
+            $charge = $this->paymentIntents[$id]->latest_charge;
+            $this->listed['charges'][$charge] = StripeObject::constructFrom([...$this->listed['charges'][$charge]->toArray(), 'captured' => true, 'amount_captured' => $amount]);
+
+            return $this->paymentIntents[$id] = PaymentIntent::constructFrom([...$this->paymentIntents[$id]->toArray(), 'status' => 'succeeded', 'amount_received' => $amount]);
         });
     }
 
@@ -109,16 +112,22 @@ class FakeStripe implements StripeGateway
 
     public function createRefund(array $params, string $idempotencyKey): Refund
     {
-        return $this->once('createRefund', $params, $idempotencyKey, fn () => Refund::constructFrom([
-            'id' => 're_'.Str::random(12), 'object' => 'refund', 'status' => 'succeeded', ...$params,
-        ]));
+        return $this->once('createRefund', $params, $idempotencyKey, function () use ($params) {
+            $refund = Refund::constructFrom(['id' => 're_'.Str::random(12), 'object' => 'refund', 'status' => 'succeeded', 'created' => now()->getTimestamp(), ...$params]);
+            $this->listed['refunds'][$refund->id] = $refund;
+
+            return $refund;
+        });
     }
 
     public function createTransfer(array $params, string $idempotencyKey): Transfer
     {
-        return $this->once('createTransfer', $params, $idempotencyKey, fn () => Transfer::constructFrom([
-            'id' => 'tr_'.Str::random(12), 'object' => 'transfer', ...$params,
-        ]));
+        return $this->once('createTransfer', $params, $idempotencyKey, function () use ($params) {
+            $transfer = Transfer::constructFrom(['id' => 'tr_'.Str::random(12), 'object' => 'transfer', 'created' => now()->getTimestamp(), ...$params]);
+            $this->listed['transfers'][$transfer->id] = $transfer;
+
+            return $transfer;
+        });
     }
 
     public function createTransferReversal(string $transferId, array $params, string $idempotencyKey): TransferReversal
@@ -178,7 +187,19 @@ class FakeStripe implements StripeGateway
 
     public function listCreated(string $type, int $from, int $until): iterable
     {
-        return $this->listed[$type];
+        return array_values(array_filter($this->listed[$type], fn ($o) => ! isset($o->created) || ($o->created >= $from && $o->created < $until)));
+    }
+
+    /** A charge as Stripe would list it. An authorised deposit is a charge that isn't captured yet. */
+    private function recordCharge(int $amount, bool $captured): string
+    {
+        $id = 'ch_'.Str::random(12);
+        $this->listed['charges'][$id] = StripeObject::constructFrom([
+            'id' => $id, 'object' => 'charge', 'amount' => $amount, 'amount_captured' => $captured ? $amount : 0,
+            'captured' => $captured, 'status' => 'succeeded', 'created' => now()->getTimestamp(),
+        ]);
+
+        return $id;
     }
 
     /** @return list<array{method: string, params: array, key: ?string}> */
