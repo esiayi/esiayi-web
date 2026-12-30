@@ -19,8 +19,8 @@
 
     @php $dark = $darkHeader ?? false; @endphp
     <header x-data="{ scrolled: false }" x-init="scrolled = window.scrollY > 24" x-on:scroll.window.throttle.50ms="scrolled = window.scrollY > 24"
-            class="sticky top-0 z-40 border-b transition-colors duration-300 {{ $dark ? '' : 'border-zinc-200 bg-white/95 text-ink backdrop-blur' }}"
-            @if ($dark) :class="scrolled ? 'border-zinc-200 bg-white/95 text-ink backdrop-blur' : 'border-transparent bg-transparent text-white'" @endif>
+            class="sticky top-0 z-40 border-b transition-colors duration-300 {{ $dark ? '' : 'border-zinc-200 bg-white text-ink' }}"
+            @if ($dark) :class="scrolled ? 'border-zinc-200 bg-white text-ink' : 'border-transparent bg-transparent text-white'" @endif>
         <div class="container-page flex h-[72px] items-center justify-between gap-6">
             <a href="{{ route('home') }}" class="display text-[30px] leading-none tracking-normal">ESIAYI</a>
 

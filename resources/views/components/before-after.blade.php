@@ -14,14 +14,14 @@
      x-on:pointerup="dragging = false"
      style="touch-action: pan-y">
     <div class="absolute inset-0">
-        <x-paint state="after" id="ba-after" :beads="150" />
-        <div class="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent" style="animation: sweep 7s ease-in-out infinite"></div>
+        <x-paint state="after" :beads="150" eager />
+        <div class="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent will-change-transform" style="animation: sweep 7s ease-in-out 3"></div>
     </div>
     <div class="absolute inset-0 transition-[clip-path] duration-700 ease-out" :class="dragging && 'duration-0'" :style="`clip-path: inset(0 ${100 - pos}% 0 0)`">
-        <x-paint state="before" id="ba-before" />
+        <x-paint state="before" eager />
     </div>
 
-    <span class="absolute top-4 left-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase backdrop-blur">Before</span>
+    <span class="absolute top-4 left-4 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold tracking-wide text-white uppercase">Before</span>
     <span class="absolute top-4 right-4 rounded-full bg-brand px-3 py-1 text-xs font-semibold tracking-wide text-night uppercase">After</span>
 
     <div class="absolute inset-y-0 transition-[left] duration-700 ease-out" :class="dragging && 'duration-0'" :style="`left: ${pos}%`">

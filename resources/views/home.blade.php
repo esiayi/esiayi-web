@@ -116,7 +116,7 @@
                         <p class="mt-1 text-zinc-300">{{ $blurbs[$category->slug] ?? '' }}</p>
                         <p class="mt-5 flex items-center justify-between text-sm font-semibold">
                             <span>{{ isset($fromPrices[$category->id]) ? 'From '.Format::money((int) $fromPrices[$category->id]) : 'See detailers' }}</span>
-                            <span class="flex size-10 items-center justify-center rounded-full bg-white/15 backdrop-blur transition group-hover:bg-brand group-hover:text-night"><x-heroicon-m-arrow-up-right class="size-5" aria-hidden="true" /></span>
+                            <span class="flex size-10 items-center justify-center rounded-full bg-white/20 transition group-hover:bg-brand group-hover:text-night"><x-heroicon-m-arrow-up-right class="size-5" aria-hidden="true" /></span>
                         </p>
                     </div>
                 </a>
@@ -228,7 +228,7 @@
                 <img src="{{ asset('images/photos/machine-polish.jpg') }}" alt="A detailer machine polishing a car bonnet" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-3xl object-cover shadow-[0_24px_60px_rgba(5,7,10,0.35)]">
                 <ul class="mt-4 grid gap-2 text-[15px] font-semibold sm:grid-cols-2">
                     @foreach (['Customers book themselves', 'Your prices, per car size', 'Paid by Stripe to your bank', 'Photos protect you'] as $point)
-                        <li class="flex items-center gap-2 rounded-xl bg-white/40 px-3 py-2.5 backdrop-blur"><x-heroicon-m-check-circle class="size-5 shrink-0" aria-hidden="true" /> {{ $point }}</li>
+                        <li class="flex items-center gap-2 rounded-xl bg-white/45 px-3 py-2.5"><x-heroicon-m-check-circle class="size-5 shrink-0" aria-hidden="true" /> {{ $point }}</li>
                     @endforeach
                 </ul>
             </div>
