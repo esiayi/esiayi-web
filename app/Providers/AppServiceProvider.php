@@ -4,10 +4,13 @@ namespace App\Providers;
 
 use App\Domain\Payments\Stripe\StripeClientGateway;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Http\Responses\CustomerLoginResponse;
+use App\Http\Responses\PanelLoginResponse;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\Contracts\LoginResponse;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StripeGateway::class, StripeClientGateway::class);
+        $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, PanelLoginResponse::class);
+        $this->app->bind(LoginResponse::class, CustomerLoginResponse::class);
     }
 
     /**
