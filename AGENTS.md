@@ -21,7 +21,7 @@ Feature tests block real HTTP calls and fake the postcode lookup job. Use `actin
 
 ## Conventions
 
-- **Modules live in `app/Domain/<Module>`** (Accounts, Catalogue, Scheduling, Vehicles, Bookings, Search, Payments, later Fleet, Reviews, Notifications), each with its own Models, Enums, Actions and Events. `App\Models\User` stays where Laravel expects it.
+- **Modules live in `app/Domain/<Module>`** (Accounts, Catalogue, Scheduling, Vehicles, Bookings, Search, Payments, Reviews, Fleet), each with its own Models, Enums, Actions and Events. `App\Models\User` stays where Laravel expects it.
 - Controllers, Livewire components and Filament pages stay thin and call actions, so the website, the detailer portal and a future API share one copy of each rule.
 - Modules use each other's actions and events, never each other's tables.
 - Statuses are backed enums cast on the model, and the allowed transitions sit in one place per model.
@@ -30,6 +30,7 @@ Feature tests block real HTTP calls and fake the postcode lookup job. Use `actin
 - **Double bookings** are refused by Postgres exclusion constraints (btree_gist is enabled), not only by checks in code. `bookings_no_double_booking` covers the statuses in `BookingStatus::blocking()`; a test keeps them in step.
 - **Bookings** are only created by `HoldSlot`, which prices the job with `Quote` and picks a free van or bay from `Availability`. Status changes go through `Booking::moveTo()`, which writes `booking_events`. Unpaid holds expire after 15 minutes (`bookings:expire-holds`, every minute).
 - **Job day** goes through `JobProgress` (on the way, start with before photos, complete with after photos). Photos live on the private `photos_disk` and are shown through temporary URLs. Completing starts the problem window (`bookings.problem_window_hours`); an open `BookingIssue` holds the payout. Customer cancellation refunds follow `CancellationPolicy`, configured in `bookings.cancellation`. Customers see `BookingStatus::customerLabel()`, never the internal labels.
+- **Courtesy cars** (`app/Domain/Fleet`) are off unless `config('fleet.enabled')`. `HoldSlot` reserves a car with `ReserveCourtesyCar` in the booking's transaction; `rentals_no_double_hire` refuses overlapping hires of one car. The car is a booking item that stays with ESIAYI: fees and detailer shares come from the detailing only. `CarHandover` holds the deposit off-session on the card saved at checkout and settles it at return. Driver rules, price and deposit in `config/fleet.php` are placeholders until the insurer sets them.
 - Side effects such as email, SMS, Stripe calls and payouts run on the queue (Redis + Horizon), never inside the request.
 - **Stripe** is only reached through `App\Domain\Payments\Stripe\StripeGateway`; tests swap in `Tests\Fakes\FakeStripe` with `fakeStripe()`. Every call that moves money passes an idempotency key derived from our own records (`booking-{id}-payment`, `payout-{id}`, `refund-{payment}-{refunded so far}-{amount}`), and every movement is written once to `ledger_entries`. Webhooks are verified, stored once in `stripe_events` and handled by `HandleStripeEvent` on the queue. ESIAYI charges on its own account and pays detailers with transfers (separate charges and transfers).
 - **Secrets** live only in environment variables. No endpoint returns a secret key.

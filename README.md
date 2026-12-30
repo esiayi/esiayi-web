@@ -43,6 +43,8 @@ Without Stripe keys the site still works up to holding a time, and says online p
 
 The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out. The seed also adds a paid booking for the demo customer starting 30 minutes after seeding, so you can try Start and Mark done in the detailer portal, and a reviewed one from last week.
 
+The demo customer has an approved driver check and there are two fleet cars, so a unit booking at Bright Detailing can add a courtesy car.
+
 To soft-launch in a few areas, set `LAUNCH_AREAS=SW,SE,W` (postcode areas). Customers elsewhere can join a waitlist.
 
 ## Tests and code style
@@ -63,7 +65,7 @@ Tests run against the `esiayi_test` database, which Postgres creates on first st
 | 2. Booking engine | Done | A customer can add a car, find a detailer, see real free times and hold a slot. Detailers and staff see bookings. |
 | 3. Payments | Done, needs live keys | Pay with 3-D Secure, confirm by webhook, automatic refunds, payouts after the job, nightly reconciliation, detailer onboarding with Stripe Connect. Waiting for the business's Stripe account and fee decision (15% for now). |
 | 4. Job day and trust | Done | Reminders, on the way, before and after photos, completion, problem reports that hold payouts, reviews, customer cancellation by policy, insurance expiry warnings, launch areas with a waitlist. SMS and on-the-day re-pricing are left for later. |
-| 5. Courtesy cars | Next, after talking to an insurer | Fleet, licence checks, car offer at checkout, handover and return, deposits and damage charges. |
+| 5. Courtesy cars | Built, off until insured | Fleet with MOT, insurance and tax checks, driver checks, a car offer at checkout for unit jobs, handover and return with photos, deposit holds and damage charges. Off unless `FLEET_ENABLED=true` (on by default only locally). The driver rules, price and deposit are placeholders for the insurer and owners. Extending a hire when a job overruns waits for job rescheduling. |
 
 ## Deploying (not set up yet)
 

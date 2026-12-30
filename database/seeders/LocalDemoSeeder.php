@@ -10,6 +10,9 @@ use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Domain\Fleet\Enums\DriverCheckStatus;
+use App\Domain\Fleet\Models\DriverCheck;
+use App\Domain\Fleet\Models\FleetVehicle;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Reviews\Models\Review;
 use App\Domain\Scheduling\Enums\StationKind;
@@ -101,6 +104,15 @@ class LocalDemoSeeder extends Seeder
         }
 
         $car = $customer->vehicles()->first();
+
+        FleetVehicle::create(['registration' => 'EY24CAR', 'make_model' => 'Toyota Yaris Hybrid', 'gearbox' => 'automatic', 'seats' => 5, 'fuel_type' => 'hybrid', 'mileage' => 8200,
+            'mot_due' => now()->addMonths(10), 'insurance_due' => now()->addMonths(7), 'tax_due' => now()->addDays(10)]);
+        FleetVehicle::create(['registration' => 'EY23VAN', 'make_model' => 'Volkswagen Polo', 'gearbox' => 'manual', 'seats' => 5, 'fuel_type' => 'petrol', 'mileage' => 21400,
+            'mot_due' => now()->addMonths(5), 'insurance_due' => now()->addMonths(7), 'tax_due' => now()->addMonths(9)]);
+
+        Storage::disk(DriverCheck::disk())->put("licences/{$customer->id}/demo-licence.jpg", '');
+        $customer->driverChecks()->create(['full_name' => $customer->name, 'date_of_birth' => now()->subYears(34), 'licence_number' => 'CUSTO904019DC9AB', 'check_code' => 'Ab12Cd34',
+            'points_declared' => 0, 'licence_photo_path' => "licences/{$customer->id}/demo-licence.jpg", 'status' => DriverCheckStatus::Approved, 'approved_until' => now()->addYear()]);
 
         // Paid without Stripe, so the job-day screens have something to work on locally.
         $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->addMinutes(30)->startOfMinute(), BookingStatus::Confirmed);
