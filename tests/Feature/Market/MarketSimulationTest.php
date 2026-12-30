@@ -79,7 +79,8 @@ function startsFor(DetailerBusiness $business, ServiceMode $mode, int $minutes):
 }
 
 beforeEach(function () {
-    mt_srand(20270301);
+    // MARKET_SEED replays a different week; the rules must hold for any of them.
+    mt_srand((int) (getenv('MARKET_SEED') ?: 20270301));
     atLondonTime('2027-03-01 07:00'); // a Monday
     Notification::fake();
     config(['fleet.enabled' => true]);
@@ -267,7 +268,7 @@ it('runs a week of trading without breaking a single rule', function () {
     $this->travelTo(CarbonImmutable::parse(Booking::max('ends_at'))->addHours(49));
     (new PayDetailers)->handle(app(PayDetailer::class), $this->stripe);
 
-    $open = Booking::whereHas('issues', fn ($q) => $q->where('status', 'open'))->get();
+    $open = Booking::with('payout')->whereHas('issues', fn ($q) => $q->where('status', 'open'))->get();
     foreach ($open as $b) {
         expect($b->payout)->toBeNull();
     }
