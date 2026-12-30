@@ -51,8 +51,8 @@ it('pays the detailer their share 48 hours after the job, once', function () {
     [$booking, $stripe] = paidBooking();
     completeJob($booking);
 
-    (new PayDetailers)->handle(app(PayDetailer::class));
-    (new PayDetailers)->handle(app(PayDetailer::class));
+    (new PayDetailers)->handle(app(PayDetailer::class), $stripe);
+    (new PayDetailers)->handle(app(PayDetailer::class), $stripe);
 
     $transfers = $stripe->callsTo('createTransfer');
     expect($transfers)->toHaveCount(1)

@@ -3,6 +3,7 @@
 namespace App\Domain\Payments\Jobs;
 
 use App\Domain\Payments\Actions\PayDetailer;
+use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Payments\Support\Staff;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,8 +14,12 @@ class PayDetailers implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public function handle(PayDetailer $pay): void
+    public function handle(PayDetailer $pay, StripeGateway $stripe): void
     {
+        if (! $stripe->isConfigured()) {
+            return;
+        }
+
         PayDetailer::due()->orderBy('id')->each(function ($booking) use ($pay) {
             try {
                 $pay($booking);

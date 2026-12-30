@@ -50,3 +50,15 @@ it('shows staff every booking', function () {
 
     Livewire::test(AdminBookings::class)->assertCanSeeTableRecords([$a, $b]);
 });
+
+it('shows only jobs still to come by default', function () {
+    $soon = unitBooking($this->mine);
+    $done = unitBooking($this->mine, '2027-03-03 10:00');
+    atLondonTime('2027-03-03 14:00');
+    actingAsStaff();
+
+    Livewire::test(AdminBookings::class)
+        ->assertCanNotSeeTableRecords([$soon, $done])
+        ->removeTableFilter('upcoming')
+        ->assertCanSeeTableRecords([$soon, $done]);
+});

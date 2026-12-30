@@ -5,7 +5,9 @@ namespace App\Filament\Support;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Models\Booking;
+use App\Domain\Bookings\Models\JobPhoto;
 use App\Support\Format;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -38,7 +40,7 @@ final class BookingViews
                 $forStaff ? TextColumn::make('reference')->searchable()->toggleable(isToggledHiddenByDefault: true) : null,
             ])))
             ->filters([
-                Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $q) => $q->where('ends_at', '>=', now())),
+                Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $query) => $query->where('ends_at', '>=', now())),
                 SelectFilter::make('status')->options(collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s) => [$s->value => $s->label()])),
             ]);
     }
@@ -73,6 +75,19 @@ final class BookingViews
                 TextEntry::make('payment.refunded_pence')->label('Refunded')->formatStateUsing(fn (int $state) => Format::money($state)),
                 TextEntry::make('detailer_share_pence')->label('Detailer share')->formatStateUsing(fn (int $state) => Format::money($state)),
                 TextEntry::make('payout.amount_pence')->label('Paid to detailer')->formatStateUsing(fn (?int $state) => Format::money($state))->placeholder('Not yet'),
+            ]),
+            Section::make('Photos')->columnSpanFull()->visible(fn (Booking $b) => $b->photos()->exists())->schema([
+                ImageEntry::make('before_photos')->label('Before')->state(fn (Booking $b) => $b->photos->where('stage', 'before')->pluck('path')->all())
+                    ->disk(JobPhoto::disk())->visibility('private')->imageHeight(120),
+                ImageEntry::make('after_photos')->label('After')->state(fn (Booking $b) => $b->photos->where('stage', 'after')->pluck('path')->all())
+                    ->disk(JobPhoto::disk())->visibility('private')->imageHeight(120),
+                TextEntry::make('detailer_notes')->label('Note to the customer')->placeholder('None'),
+            ]),
+            Section::make('Problem reported')->columnSpanFull()->visible(fn (Booking $b) => $b->issues()->exists())->schema([
+                RepeatableEntry::make('issues')->hiddenLabel()->contained(false)->schema([
+                    TextEntry::make('description')->label('Customer said'),
+                    TextEntry::make('resolution')->label('Outcome')->placeholder('Being looked into by ESIAYI'),
+                ]),
             ]),
             Section::make('History')->columnSpanFull()->collapsed()->schema([
                 RepeatableEntry::make('events')->hiddenLabel()->contained(false)->columns(3)->schema([

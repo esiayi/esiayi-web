@@ -31,6 +31,21 @@ enum BookingStatus: string
         };
     }
 
+    /** The wording customers see. Payouts and disputes are none of their concern. */
+    public function customerLabel(): string
+    {
+        return match ($this) {
+            self::PendingPayment => 'Waiting for payment',
+            self::Expired => 'Not booked',
+            self::Confirmed => 'Confirmed',
+            self::InProgress => 'In progress',
+            self::Completed, self::PaidOut, self::Disputed => 'Completed',
+            self::CancelledByCustomer => 'Cancelled',
+            self::CancelledByDetailer => 'Cancelled by the detailer',
+            self::Refunded => 'Cancelled and refunded',
+        };
+    }
+
     public function color(): string
     {
         return match ($this) {
@@ -51,7 +66,9 @@ enum BookingStatus: string
             self::InProgress => [self::Completed],
             self::Completed => [self::PaidOut, self::Disputed],
             self::Disputed => [self::PaidOut, self::Refunded],
-            self::CancelledByCustomer, self::CancelledByDetailer => [self::Refunded],
+            // A late cancellation keeps part of the money, and the detailer is paid their share of it.
+            self::CancelledByCustomer => [self::Refunded, self::PaidOut],
+            self::CancelledByDetailer => [self::Refunded],
             self::Expired, self::PaidOut, self::Refunded => [],
         }, true);
     }

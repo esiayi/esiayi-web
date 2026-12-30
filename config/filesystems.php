@@ -18,6 +18,8 @@ return [
     // Detailers' insurance and certificates. Private: only ever served through temporary links.
     'documents_disk' => env('DOCUMENTS_DISK', 'local'),
 
+    'photos_disk' => env('PHOTOS_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

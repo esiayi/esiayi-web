@@ -9,6 +9,7 @@ use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\Service;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Models\Payout;
+use App\Domain\Reviews\Models\Review;
 use App\Domain\Scheduling\Models\Station;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
@@ -24,7 +25,8 @@ use Illuminate\Support\Facades\DB;
 #[Fillable([
     'customer_id', 'detailer_business_id', 'station_id', 'service_id', 'customer_vehicle_id',
     'vehicle_registration', 'vehicle_description', 'size_class', 'mode', 'status',
-    'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'confirmed_at', 'completed_at', 'duration_min', 'total_pence', 'fee_pence', 'detailer_share_pence',
+    'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'confirmed_at', 'on_the_way_at', 'started_at', 'completed_at',
+    'reminded_day_before_at', 'reminded_soon_at', 'detailer_notes', 'duration_min', 'total_pence', 'fee_pence', 'detailer_share_pence',
     'address_line_1', 'address_line_2', 'town', 'postcode', 'latitude', 'longitude', 'customer_notes',
 ])]
 class Booking extends Model
@@ -50,6 +52,10 @@ class Booking extends Model
             'hold_expires_at' => 'immutable_datetime',
             'confirmed_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
+            'on_the_way_at' => 'immutable_datetime',
+            'started_at' => 'immutable_datetime',
+            'reminded_day_before_at' => 'immutable_datetime',
+            'reminded_soon_at' => 'immutable_datetime',
             'fee_pence' => 'integer',
             'detailer_share_pence' => 'integer',
             'duration_min' => 'integer',
@@ -104,6 +110,37 @@ class Booking extends Model
     public function payout(): HasOne
     {
         return $this->hasOne(Payout::class);
+    }
+
+    /** @return HasMany<JobPhoto, $this> */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(JobPhoto::class)->orderBy('id');
+    }
+
+    /** @return HasMany<BookingIssue, $this> */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(BookingIssue::class);
+    }
+
+    /** @return HasOne<Review, $this> */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    /** Within the window after completion when the customer can still report a problem. */
+    public function canReportProblem(): bool
+    {
+        return $this->status === BookingStatus::Completed
+            && $this->completed_at?->isAfter(now()->subHours(config('bookings.problem_window_hours')))
+            && ! $this->issues()->where('status', 'open')->exists();
+    }
+
+    public function canBeReviewed(): bool
+    {
+        return in_array($this->status, [BookingStatus::Completed, BookingStatus::PaidOut], true) && ! $this->review()->exists();
     }
 
     /** @return HasMany<BookingItem, $this> */
