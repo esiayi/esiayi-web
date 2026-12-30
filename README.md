@@ -2,6 +2,8 @@
 
 A car detailing marketplace with a courtesy car fleet, built on Laravel 13, Postgres, Redis and Filament.
 
+This repo used to hold esiayi.com's CodeCanyon template app. That code is replaced here by a fresh build; its last version is tagged `template-final`, and `master` keeps serving it until the new platform launches.
+
 - **Customers** book detailing at home or at a detailer's unit, and can borrow an ESIAYI car while theirs is in.
 - **Detailers** run their business from the `/partner` portal.
 - **ESIAYI staff** run the marketplace and the fleet from `/admin`.
