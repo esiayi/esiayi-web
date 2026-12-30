@@ -23,7 +23,7 @@ final class BookingViews
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->with(['customer', 'station', 'service', 'business'])
+                ->with(['customer', 'station', 'service', 'business', 'payment', 'payout'])
                 ->when(! $forStaff, fn (Builder $q) => $q->where('status', '!=', BookingStatus::Expired)))
             ->defaultSort('starts_at')
             ->columns(array_values(array_filter([
@@ -67,6 +67,12 @@ final class BookingViews
                     TextEntry::make('price_pence')->hiddenLabel()->formatStateUsing(fn (int $state) => Format::money($state))->alignEnd(),
                 ]),
                 TextEntry::make('total_pence')->label('Total')->formatStateUsing(fn (int $state) => Format::money($state))->weight('bold'),
+            ]),
+            Section::make('Money')->columns(4)->columnSpanFull()->visible(fn (Booking $b) => $b->payment !== null)->schema([
+                TextEntry::make('payment.status')->label('Payment')->formatStateUsing(fn ($state) => str($state->value)->replace('_', ' ')->ucfirst()),
+                TextEntry::make('payment.refunded_pence')->label('Refunded')->formatStateUsing(fn (int $state) => Format::money($state)),
+                TextEntry::make('detailer_share_pence')->label('Detailer share')->formatStateUsing(fn (int $state) => Format::money($state)),
+                TextEntry::make('payout.amount_pence')->label('Paid to detailer')->formatStateUsing(fn (?int $state) => Format::money($state))->placeholder('Not yet'),
             ]),
             Section::make('History')->columnSpanFull()->collapsed()->schema([
                 RepeatableEntry::make('events')->hiddenLabel()->contained(false)->columns(3)->schema([

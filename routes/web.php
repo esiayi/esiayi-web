@@ -4,11 +4,13 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DetailerController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Livewire\BookService;
 use App\Livewire\ManageVehicles;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
 
@@ -17,5 +19,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/account/cars', ManageVehicles::class)->name('vehicles');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');
 });

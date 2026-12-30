@@ -6,9 +6,14 @@
         <p class="mt-1 text-zinc-600">{{ $booking->business->name }}</p>
 
         @if ($booking->isHeld())
-            <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                <p class="font-medium">We're holding this time until {{ Format::local($booking->hold_expires_at)->format('H:i') }}.</p>
-                <p class="mt-1">Online payment is being switched on. Until then, held times are let go automatically.</p>
+            <div class="card mt-6 p-5">
+                <div class="flex items-baseline justify-between gap-4">
+                    <h2 class="font-semibold">Pay {{ Format::money($booking->total_pence) }}</h2>
+                    <p class="text-sm text-amber-700">Held until {{ Format::local($booking->hold_expires_at)->format('H:i') }}</p>
+                </div>
+                <div class="mt-4">
+                    <livewire:pay-for-booking :booking="$booking" />
+                </div>
             </div>
         @else
             <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium">{{ $booking->status->label() }}</p>
@@ -23,8 +28,10 @@
                     <dd class="mt-0.5 font-medium">
                         @if ($booking->mode === ServiceMode::Mobile)
                             {{ collect([$booking->address_line_1, $booking->address_line_2, $booking->town, $booking->postcode])->filter()->join(', ') }}
-                        @else
+                        @elseif ($booking->status->blocksTime() && ! $booking->isHeld())
                             {{ $booking->business->unit_address }}, {{ $booking->business->base_postcode }}
+                        @else
+                            Their unit in {{ Str::before($booking->business->base_postcode, ' ') }}. You'll see the address once you've paid.
                         @endif
                     </dd>
                 </div>

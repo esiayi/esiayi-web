@@ -1,0 +1,119 @@
+<?php
+
+use App\Domain\Accounts\Enums\ServiceMode;
+use App\Domain\Bookings\Actions\HoldSlot;
+use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Payments\Enums\PaymentStatus;
+use App\Filament\Partner\Pages\Payouts;
+use App\Filament\Partner\Resources\Bookings\Pages\ListBookings as PartnerBookings;
+use App\Filament\Resources\Bookings\Pages\ListBookings as AdminBookings;
+use App\Livewire\PayForBooking;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    atLondonTime('2027-03-01 08:00');
+    Notification::fake();
+});
+
+function heldFor(User $customer)
+{
+    $business = bookableBusiness(['service_mode' => ServiceMode::Unit, 'unit_address' => '1 Unit Road'], ServiceMode::Unit);
+
+    return app(HoldSlot::class)($customer, $business->services()->sole(), carFor($customer), ServiceMode::Unit, CarbonImmutable::parse('2027-03-02 10:00', 'Europe/London'));
+}
+
+it('shows the payment form for a held booking', function () {
+    $stripe = fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $booking = heldFor($customer);
+    $this->actingAs($customer);
+
+    Livewire::test(PayForBooking::class, ['booking' => $booking])
+        ->assertSet('clientSecret', fn ($secret) => str_starts_with($secret, 'pi_'))
+        ->assertSee('Pay now');
+    $this->get(route('bookings.show', $booking))->assertOk()->assertSeeText('Pay £60');
+});
+
+it('says so when payments are not set up', function () {
+    config(['services.stripe.key' => null, 'services.stripe.secret' => null]);
+    $customer = User::factory()->customer()->create();
+    $this->actingAs($customer);
+
+    Livewire::test(PayForBooking::class, ['booking' => heldFor($customer)])
+        ->assertSet('clientSecret', null)
+        ->assertSee("Online payment isn't switched on yet");
+});
+
+it('confirms the booking when the customer comes back from paying, without waiting for the webhook', function () {
+    $stripe = fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $booking = heldFor($customer);
+    $this->actingAs($customer);
+    Livewire::test(PayForBooking::class, ['booking' => $booking]);
+    $stripe->succeed($booking->refresh()->payment->stripe_payment_intent_id);
+
+    $this->get(route('bookings.return', $booking))
+        ->assertRedirect(route('bookings.show', $booking))
+        ->assertSessionHas('status', "You're booked. We've emailed you the details.");
+
+    expect($booking->refresh()->status)->toBe(BookingStatus::Confirmed);
+});
+
+it('sends detailers to Stripe to connect payouts and checks when they come back', function () {
+    $stripe = fakeStripe();
+    $business = actingAsDetailer(['payouts_enabled' => false]);
+
+    Livewire::test(Payouts::class)
+        ->callAction('connect')
+        ->assertRedirect("https://connect.stripe.test/setup/{$business->refresh()->stripe_account_id}");
+
+    $stripe->onboard($business->stripe_account_id);
+    $this->get(Payouts::getUrl(['stripe' => 'return'], tenant: $business))->assertOk();
+
+    expect($business->refresh()->payouts_enabled)->toBeTrue();
+});
+
+it('lets a detailer cancel a confirmed booking with a full refund', function () {
+    [$booking, $stripe] = paidBooking();
+    $owner = $booking->business->owners()->first();
+    $this->actingAs($owner);
+    Filament::setCurrentPanel(Filament::getPanel('partner'));
+    Filament::setTenant($booking->business);
+    Filament::bootCurrentPanel();
+
+    Livewire::test(PartnerBookings::class)
+        ->callAction(TestAction::make('cancel')->table($booking), ['reason' => 'Van broke down'])
+        ->assertHasNoActionErrors();
+
+    expect($booking->refresh()->status)->toBe(BookingStatus::Refunded);
+});
+
+it('lets staff refund part of a booking', function () {
+    [$booking] = paidBooking();
+    actingAsStaff();
+
+    Livewire::test(AdminBookings::class)
+        ->callAction(TestAction::make('refund')->table($booking), ['amount_pence' => '12.50', 'reason' => 'Late arrival'])
+        ->assertHasNoActionErrors();
+
+    expect($booking->payment->refresh())
+        ->refunded_pence->toBe(1250)
+        ->status->toBe(PaymentStatus::PartiallyRefunded);
+});
+
+it('shows the unit address only once the booking is paid', function () {
+    fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $booking = heldFor($customer);
+    $this->actingAs($customer);
+
+    $this->get(route('bookings.show', $booking))->assertDontSee('1 Unit Road')->assertSee("You'll see the address once you've paid", false);
+
+    [$paid] = paidBooking();
+    $this->actingAs($paid->customer)->get(route('bookings.show', $paid))->assertSee('1 Unit Road');
+});
