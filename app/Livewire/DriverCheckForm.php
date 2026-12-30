@@ -45,6 +45,8 @@ class DriverCheckForm extends Component
     public function submit(): void
     {
         $this->licenceNumber = strtoupper(preg_replace('/\s+/', '', $this->licenceNumber));
+        // Section 5 of a photocard prints a two-digit issue number after the licence number, and people copy it.
+        $this->licenceNumber = preg_replace('/^([A-Z9]{5}[0-9]{6}[A-Z9]{2}[0-9A-Z]{3})[0-9]{2}$/', '$1', $this->licenceNumber);
         $this->checkCode = preg_replace('/\s+/', '', $this->checkCode);
 
         $this->validate([
@@ -55,7 +57,7 @@ class DriverCheckForm extends Component
             'points' => ['required', 'integer', 'between:0,12'],
             'photo' => ['required', 'image', 'max:10240'],
         ], [
-            'licenceNumber.regex' => 'Enter the 16 characters from section 5 of your photocard licence.',
+            'licenceNumber.regex' => "That doesn't look like a UK licence number. It's the 16 characters at the start of section 5 on your photocard.",
             'checkCode.size' => 'Check codes are 8 characters, like Ab12Cd34.',
             'dateOfBirth.before' => 'You need to be old enough to drive.',
         ]);

@@ -54,6 +54,9 @@
                 <div wire:loading wire:target="photo" class="mt-1.5 text-sm text-zinc-500">Uploading…</div>
                 @error('photo') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
+            @if ($errors->any())
+                <p class="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">Some details need fixing. They're marked in red above.</p>
+            @endif
             <button class="btn btn-primary" wire:loading.attr="disabled">Send for checking</button>
             <p class="text-xs text-zinc-500">Only ESIAYI staff see your licence. It's stored privately and used only for courtesy car hire, as our <a href="{{ route('legal.privacy') }}" class="underline" target="_blank">privacy policy</a> explains. Hiring a car is covered by our <a href="{{ route('legal.hire') }}" class="underline" target="_blank">courtesy car hire terms</a>.</p>
         </form>

@@ -44,6 +44,33 @@ it('lets a customer send their licence for checking, kept private and encrypted'
     Notification::assertSentTo($this->staff, StaffAlert::class);
 });
 
+it('accepts a licence number copied with the issue number from section 5', function () {
+    Storage::fake(DriverCheck::disk());
+    $customer = User::factory()->customer()->create();
+    $this->actingAs($customer);
+
+    Livewire::test(DriverCheckForm::class)
+        ->set('dateOfBirth', '1990-05-01')
+        ->set('licenceNumber', 'MORGA753116SM9IJ 35')
+        ->set('checkCode', 'Ab12Cd34')
+        ->set('photo', UploadedFile::fake()->create('licence.jpg', 300, 'image/jpeg'))
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($customer->driverChecks()->sole()->licence_number)->toBe('MORGA753116SM9IJ');
+});
+
+it('says what is wrong when the details are rejected', function () {
+    $this->actingAs(User::factory()->customer()->create());
+
+    Livewire::test(DriverCheckForm::class)
+        ->set('licenceNumber', 'not a licence')
+        ->call('submit')
+        ->assertHasErrors(['licenceNumber', 'dateOfBirth', 'checkCode', 'photo'])
+        ->assertSee("Some details need fixing. They're marked in red above.", false)
+        ->assertSeeText("That doesn't look like a UK licence number.");
+});
+
 it('approves a driver for a year and tells them', function () {
     $customer = User::factory()->customer()->create();
     $check = approvedDriver($customer, ['status' => 'pending', 'approved_until' => null]);
