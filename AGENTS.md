@@ -7,11 +7,12 @@ A car detailing marketplace (independent detailers sell jobs, ESIAYI takes a fee
 Everything runs in Docker; PHP and Composer are not installed on the host. Do not install them.
 
 ```sh
-docker compose up -d                                  # app :8091, Postgres :54321, Redis :63791, Mailpit :8027
+docker compose up -d                                  # app :8091, Postgres :54321, Redis :63791, Mailpit :8027, assets watcher
 docker compose exec app php artisan <command>
 docker compose exec app composer <command>
 docker compose exec app ./vendor/bin/pest --compact   # tests, against the esiayi_test database
 docker compose exec app ./vendor/bin/pint             # code style
+docker compose run --rm assets npm run build          # one-off asset build
 ```
 
 Before calling a change done: Pint clean and the tests that cover it passing.
@@ -20,13 +21,14 @@ Feature tests block real HTTP calls and fake the postcode lookup job. Use `actin
 
 ## Conventions
 
-- **Modules live in `app/Domain/<Module>`** (Accounts, later Catalogue, Scheduling, Bookings, Payments, Fleet, Reviews, Notifications), each with its own Models, Enums, Actions and Events. `App\Models\User` stays where Laravel expects it.
+- **Modules live in `app/Domain/<Module>`** (Accounts, Catalogue, Scheduling, Vehicles, Bookings, Search, later Payments, Fleet, Reviews, Notifications), each with its own Models, Enums, Actions and Events. `App\Models\User` stays where Laravel expects it.
 - Controllers, Livewire components and Filament pages stay thin and call actions, so the website, the detailer portal and a future API share one copy of each rule.
 - Modules use each other's actions and events, never each other's tables.
 - Statuses are backed enums cast on the model, and the allowed transitions sit in one place per model.
 - **Money** is whole pence in integer columns. Bookings snapshot the prices they were sold at.
 - **Times** are stored in UTC (`timestamptz`) and shown in `config('app.display_timezone')` (Europe/London).
-- **Double bookings** are refused by Postgres exclusion constraints (btree_gist is enabled), not only by checks in code.
+- **Double bookings** are refused by Postgres exclusion constraints (btree_gist is enabled), not only by checks in code. `bookings_no_double_booking` covers the statuses in `BookingStatus::blocking()`; a test keeps them in step.
+- **Bookings** are only created by `HoldSlot`, which prices the job with `Quote` and picks a free van or bay from `Availability`. Status changes go through `Booking::moveTo()`, which writes `booking_events`. Unpaid holds expire after 15 minutes (`bookings:expire-holds`, every minute).
 - Side effects such as email, SMS, Stripe calls and payouts run on the queue (Redis + Horizon), never inside the request.
 - **Secrets** live only in environment variables. No endpoint returns a secret key.
 
@@ -34,7 +36,7 @@ Feature tests block real HTTP calls and fake the postcode lookup job. Use `actin
 
 - `/admin` (Filament, `AdminPanelProvider`) is for `role = staff` only.
 - `/partner` (Filament, `PartnerPanelProvider`) is for `role = detailer`. Each detailer business is a Filament tenant, joined through `business_members` (owner or staff). Signing up there creates a detailer, then asks them to set up a business.
-- Customers use the public website (built from Phase 2).
+- Customers use the public website: Blade and Livewire with Tailwind, in `resources/views` and `app/Livewire`, signing in through Fortify at `/login`. Livewire 4 reserves `$this->slots`, so don't name a computed property `slots`.
 - `/horizon` is for staff only.
 
-Local demo logins (`php artisan migrate:fresh --seed`): admin@esiayi.local, detailer@esiayi.local and customer@esiayi.local. The local password is set in `.env` (`ADMIN_PASSWORD`) for staff, and is `password` for the demo detailer and customer.
+Local demo logins (`php artisan migrate:fresh --seed`): admin@esiayi.local, detailer@esiayi.local, gleam@esiayi.local and customer@esiayi.local. The local password is set in `.env` (`ADMIN_PASSWORD`) for staff, and is `password` for the demo detailers and customer.
