@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\FleetVehicles;
 
 use App\Domain\Fleet\Models\FleetVehicle;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\FleetVehicles\Pages\ManageFleetVehicles;
 use BackedEnum;
 use Carbon\CarbonInterface;
@@ -22,6 +23,8 @@ use UnitEnum;
 
 class FleetVehicleResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = FleetVehicle::class;
 
     protected static string|UnitEnum|null $navigationGroup = 'Courtesy cars';

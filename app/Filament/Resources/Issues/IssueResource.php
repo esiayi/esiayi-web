@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Issues;
 
 use App\Domain\Bookings\Actions\ResolveIssue;
 use App\Domain\Bookings\Models\BookingIssue;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\Issues\Pages\ListIssues;
 use App\Filament\Support\Money;
 use App\Support\Format;
@@ -19,6 +20,8 @@ use Filament\Tables\Table;
 
 class IssueResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = BookingIssue::class;
 
     protected static ?string $navigationLabel = 'Problems';
@@ -52,7 +55,7 @@ class IssueResource extends Resource
                 TextColumn::make('booking.business.name')->label('Detailer'),
                 TextColumn::make('raiser.name')->label('Customer'),
                 TextColumn::make('description')->wrap()->limit(120),
-                TextColumn::make('status')->badge()->color(fn (string $state) => $state === 'open' ? 'warning' : 'success'),
+                TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => ucfirst($state))->color(fn (string $state) => $state === 'open' ? 'warning' : 'success'),
                 TextColumn::make('refund_pence')->label('Refunded')->formatStateUsing(fn (int $state) => $state ? Format::money($state) : '')->alignEnd(),
             ])
             ->filters([

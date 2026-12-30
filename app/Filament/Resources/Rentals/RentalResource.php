@@ -6,6 +6,7 @@ use App\Domain\Bookings\Models\JobPhoto;
 use App\Domain\Fleet\Actions\CarHandover;
 use App\Domain\Fleet\Enums\RentalStatus;
 use App\Domain\Fleet\Models\Rental;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\Rentals\Pages\ListRentals;
 use App\Filament\Support\Money;
 use App\Support\Format;
@@ -30,6 +31,8 @@ use UnitEnum;
 
 class RentalResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = Rental::class;
 
     protected static string|UnitEnum|null $navigationGroup = 'Courtesy cars';

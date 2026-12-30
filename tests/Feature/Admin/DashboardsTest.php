@@ -46,3 +46,14 @@ it('shows a new detailer the checklist and nothing else', function () {
 
     expect(SetupChecklist::canView())->toBeTrue()->and(PartnerStats::canView())->toBeFalse();
 });
+
+it('links each unfinished setup step to the page that finishes it', function () {
+    actingAsDetailer();
+
+    Livewire::test(SetupChecklist::class)
+        ->assertSeeHtml('href="'.Filament::getTenantProfileUrl().'"')
+        ->assertSeeHtml('/documents"')
+        ->assertSeeHtml('/services"')
+        ->assertSeeHtml('/stations"')
+        ->assertSeeHtml('/payouts"');
+});

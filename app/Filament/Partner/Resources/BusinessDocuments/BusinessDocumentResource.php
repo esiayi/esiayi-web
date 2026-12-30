@@ -4,6 +4,7 @@ namespace App\Filament\Partner\Resources\BusinessDocuments;
 
 use App\Domain\Accounts\Enums\DocumentType;
 use App\Domain\Accounts\Models\BusinessDocument;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Partner\Resources\BusinessDocuments\Pages\ManageBusinessDocuments;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -21,6 +22,8 @@ use Filament\Tables\Table;
 
 class BusinessDocumentResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = BusinessDocument::class;
 
     protected static ?string $tenantRelationshipName = 'documents';

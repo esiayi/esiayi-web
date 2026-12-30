@@ -3,6 +3,7 @@
 namespace App\Filament\Partner\Resources\Stations;
 
 use App\Domain\Scheduling\Models\Station;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Partner\Resources\Stations\Pages\CreateStation;
 use App\Filament\Partner\Resources\Stations\Pages\EditStation;
 use App\Filament\Partner\Resources\Stations\Pages\ListStations;
@@ -16,6 +17,8 @@ use Filament\Tables\Table;
 
 class StationResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = Station::class;
 
     protected static ?string $navigationLabel = 'Vans and bays';

@@ -3,6 +3,10 @@
 namespace App\Filament\Partner\Widgets;
 
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Filament\Partner\Pages\Payouts;
+use App\Filament\Partner\Resources\BusinessDocuments\BusinessDocumentResource;
+use App\Filament\Partner\Resources\Services\ServiceResource;
+use App\Filament\Partner\Resources\Stations\StationResource;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 
@@ -25,6 +29,13 @@ class SetupChecklist extends Widget
         return [
             'business' => $business,
             'checks' => $readiness->checks,
+            'links' => [
+                'profile' => Filament::getTenantProfileUrl(),
+                'insurance' => BusinessDocumentResource::getUrl(),
+                'services' => ServiceResource::getUrl(),
+                'hours' => StationResource::getUrl(),
+                'payouts' => Payouts::getUrl(),
+            ],
             'complete' => $readiness->isComplete(),
         ];
     }

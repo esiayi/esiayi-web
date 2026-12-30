@@ -29,7 +29,7 @@ docker compose exec app php artisan migrate --seed
 | Email inbox (Mailpit) | http://localhost:8027 |
 | Postgres | 127.0.0.1:54321, database `esiayi`, user and password `esiayi` |
 
-`db:seed` creates the first staff account from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. If the password is empty, it prints a random one once. Locally it also creates two bookable demo detailers (`detailer@esiayi.local` for Bright Detailing, `gleam@esiayi.local` for Gleam Mobile Valeting) and a demo customer with a car (`customer@esiayi.local`), all with the password `password`. Search for a central London postcode such as SW1A 2AA to find them.
+`db:seed` creates the first staff account from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. If the password is empty, it prints a random one once. Locally it also creates a demo staff account (`staff@esiayi.local`, no two-factor), two bookable demo detailers (`detailer@esiayi.local` for Bright Detailing, `gleam@esiayi.local` for Gleam Mobile Valeting) and a demo customer with a car (`customer@esiayi.local`), all with the password `password`. Search for a central London postcode such as SW1A 2AA to find them.
 
 Without a `DVLA_API_KEY`, customers type their car's make and colour instead of looking the registration up.
 

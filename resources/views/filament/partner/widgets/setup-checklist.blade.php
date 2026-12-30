@@ -12,7 +12,13 @@
                         style="width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: {{ $check['done'] ? 'var(--success-600)' : 'var(--gray-400)' }};"
                     />
                     <div>
-                        <p style="margin: 0; font-size: 0.875rem; font-weight: 500;">{{ $check['label'] }}</p>
+                        <p style="margin: 0; font-size: 0.875rem; font-weight: 500;">
+                            @if (! $check['done'] && isset($links[$check['key']]))
+                                <a href="{{ $links[$check['key']] }}" style="color: var(--primary-600); text-decoration: underline;">{{ $check['label'] }}</a>
+                            @else
+                                {{ $check['label'] }}
+                            @endif
+                        </p>
                         @unless ($check['done'])
                             <p style="margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--gray-500);">{{ $check['hint'] }}</p>
                         @endunless

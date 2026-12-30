@@ -4,6 +4,7 @@ namespace App\Filament\Resources\DetailerBusinesses;
 
 use App\Domain\Accounts\Enums\BusinessStatus;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\DetailerBusinesses\Pages\ListDetailerBusinesses;
 use App\Filament\Resources\DetailerBusinesses\Pages\ViewDetailerBusiness;
 use App\Filament\Resources\DetailerBusinesses\Schemas\DetailerBusinessInfolist;
@@ -16,6 +17,8 @@ use Filament\Tables\Table;
 
 class DetailerBusinessResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = DetailerBusiness::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;

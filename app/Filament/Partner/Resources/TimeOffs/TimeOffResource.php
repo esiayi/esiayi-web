@@ -3,6 +3,7 @@
 namespace App\Filament\Partner\Resources\TimeOffs;
 
 use App\Domain\Scheduling\Models\TimeOff;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Partner\Resources\TimeOffs\Pages\ManageTimeOffs;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TimeOffResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = TimeOff::class;
 
     protected static ?string $tenantRelationshipName = 'timeOff';

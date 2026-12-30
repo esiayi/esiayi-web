@@ -3,6 +3,7 @@
 namespace App\Filament\Partner\Resources\Services;
 
 use App\Domain\Catalogue\Models\Service;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Partner\Resources\Services\Pages\CreateService;
 use App\Filament\Partner\Resources\Services\Pages\EditService;
 use App\Filament\Partner\Resources\Services\Pages\ListServices;
@@ -16,6 +17,8 @@ use Filament\Tables\Table;
 
 class ServiceResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = Service::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;

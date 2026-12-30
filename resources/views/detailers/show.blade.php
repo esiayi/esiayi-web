@@ -43,11 +43,11 @@
                     <p class="mt-6 max-w-2xl text-[17px] leading-relaxed whitespace-pre-line text-zinc-700">{{ $business->about }}</p>
                 @endif
 
-                <h2 class="display mt-12 text-4xl">Services</h2>
+                <h2 id="services" class="display mt-12 scroll-mt-28 text-4xl">Services</h2>
                 @if ($size)
                     <p class="mt-1 text-zinc-600">Prices for your {{ Str::lower($size->label()) }} car are shown first.</p>
                 @endif
-                <ul id="services" class="mt-6 scroll-mt-28 space-y-4">
+                <ul class="mt-6 space-y-4">
                     @foreach ($business->services as $service)
                         @php
                             $prices = $service->prices->sortBy(fn ($p) => array_search($p->size_class, SizeClass::cases()));
@@ -93,7 +93,7 @@
                 </ul>
 
                 <section class="mt-14" aria-labelledby="reviews">
-                    <h2 id="reviews" class="display flex items-center gap-2 text-4xl">
+                    <h2 id="reviews" class="display flex scroll-mt-28 items-center gap-2 text-4xl">
                         @if ($reviewCount)<x-heroicon-s-star class="size-7 text-brand" aria-hidden="true" /> {{ number_format($rating, 1) }} · {{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}@else Reviews @endif
                     </h2>
                     <p class="mt-1 text-sm text-zinc-500">Only customers who booked and paid through ESIAYI can leave one.</p>

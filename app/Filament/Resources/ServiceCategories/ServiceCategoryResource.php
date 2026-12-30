@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ServiceCategories;
 
 use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\ServiceCategories\Pages\ManageServiceCategories;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -20,6 +21,8 @@ use Illuminate\Support\Str;
 
 class ServiceCategoryResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = ServiceCategory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;

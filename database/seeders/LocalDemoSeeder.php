@@ -29,6 +29,10 @@ class LocalDemoSeeder extends Seeder
         $detailer = User::firstWhere('email', 'detailer@esiayi.local')
             ?? User::factory()->detailer()->create(['name' => 'Demo Detailer', 'email' => 'detailer@esiayi.local']);
 
+        // A staff login for the admin panel, so trying it locally doesn't need the real admin password.
+        User::firstWhere('email', 'staff@esiayi.local')
+            ?? User::factory()->staff()->create(['name' => 'Demo Staff', 'email' => 'staff@esiayi.local', 'app_authentication_secret' => null]);
+
         $customer = User::firstWhere('email', 'customer@esiayi.local')
             ?? User::factory()->customer()->create(['name' => 'Demo Customer', 'email' => 'customer@esiayi.local']);
 

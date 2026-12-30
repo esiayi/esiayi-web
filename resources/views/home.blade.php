@@ -26,7 +26,7 @@
 <x-layouts::app dark-header>
     {{-- Hero --}}
     <section class="surface-dark on-dark relative -mt-[72px] overflow-hidden pt-[72px] text-white">
-        <div class="container-page grid items-center gap-12 pt-14 pb-28 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-36">
+        <div class="container-page grid grid-cols-1 items-center gap-12 pt-14 pb-28 lg:grid-cols-[1.15fr_1fr] lg:pt-20 lg:pb-36">
             <div>
                 <p class="eyebrow">Car detailing, booked in minutes</p>
                 <h1 class="display mt-4 text-[3.25rem] leading-[0.92] sm:text-7xl xl:text-[5rem]">Showroom shine.<br><span class="text-brand">Wherever you park.</span></h1>
@@ -35,7 +35,7 @@
                 <form method="GET" action="{{ route('search') }}" role="search" class="mt-9 flex max-w-xl items-center gap-2 rounded-full bg-white p-2 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
                     <x-heroicon-m-map-pin class="ml-3 size-5 shrink-0 text-zinc-400" aria-hidden="true" />
                     <label for="hero-postcode" class="sr-only">Your postcode</label>
-                    <input id="hero-postcode" name="postcode" value="{{ $postcode }}" required autocomplete="postal-code" placeholder="Enter your postcode"
+                    <input id="hero-postcode" name="postcode" value="{{ $postcode }}" required autocomplete="postal-code" placeholder="Your postcode"
                            class="min-w-0 flex-1 bg-transparent py-2 text-[17px] text-ink uppercase placeholder:normal-case placeholder:text-zinc-400 focus:outline-none">
                     <button class="btn btn-primary h-12 rounded-full px-6 text-base">
                         <span class="hidden sm:inline">Find detailers</span><span class="sm:hidden">Search</span>
@@ -48,7 +48,7 @@
                         <span class="flex items-center gap-1.5"><x-heroicon-s-star class="size-4 text-brand" aria-hidden="true" /> <strong class="text-white">{{ number_format($stats['rating'], 1) }}</strong> from {{ number_format($stats['reviews']) }} reviews</span>
                     @endif
                     <span class="flex items-center gap-1.5"><x-heroicon-m-shield-check class="size-4 text-brand" aria-hidden="true" /> Insured and vetted</span>
-                    <span class="flex items-center gap-1.5"><x-heroicon-m-lock-closed class="size-4 text-brand" aria-hidden="true" /> Paid only after the job</span>
+                    <span class="flex items-center gap-1.5"><x-heroicon-m-lock-closed class="size-4 text-brand" aria-hidden="true" /> Free to cancel up to {{ config('bookings.cancellation.full_refund_until_hours_before') }}h before</span>
                 </div>
             </div>
 

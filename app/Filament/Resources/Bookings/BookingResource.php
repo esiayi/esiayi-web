@@ -6,6 +6,7 @@ use App\Domain\Bookings\Actions\CancelBooking;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Payments\Actions\RefundPayment;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Support\BookingViews;
 use App\Filament\Support\Money;
@@ -23,6 +24,8 @@ use Filament\Tables\Table;
 
 class BookingResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = Booking::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

@@ -3,6 +3,7 @@
 namespace App\Filament\Partner\Resources\AddOns;
 
 use App\Domain\Catalogue\Models\AddOn;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Partner\Resources\AddOns\Pages\ManageAddOns;
 use App\Filament\Support\Money;
 use BackedEnum;
@@ -20,6 +21,8 @@ use Filament\Tables\Table;
 
 class AddOnResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = AddOn::class;
 
     protected static ?string $navigationLabel = 'Add-ons';

@@ -108,9 +108,18 @@
                 @elseif (! $mode)
                     <p class="text-[15px] text-zinc-600">Choose where the job happens first.</p>
                 @else
-                    @php $firstDay = array_key_first($this->days); @endphp
+                    @php
+                        $firstDay = array_key_first($this->days) ? CarbonImmutable::parse(array_key_first($this->days), $tz) : null;
+                        $lastDay = array_key_last($this->days) ? CarbonImmutable::parse(array_key_last($this->days), $tz) : null;
+                        $monthLabel = match (true) {
+                            ! $firstDay => '',
+                            $firstDay->isSameMonth($lastDay) => $firstDay->format('F Y'),
+                            $firstDay->isSameYear($lastDay) => $firstDay->format('M').' to '.$lastDay->format('M Y'),
+                            default => $firstDay->format('M Y').' to '.$lastDay->format('M Y'),
+                        };
+                    @endphp
                     <div class="flex items-center justify-between">
-                        <p class="font-semibold">{{ $firstDay ? CarbonImmutable::parse($firstDay, $tz)->format('F Y') : '' }}</p>
+                        <p class="font-semibold">{{ $monthLabel }}</p>
                         <div class="flex gap-2">
                             <button type="button" wire:click="$set('week', {{ max(0, $week - 1) }})" class="flex size-9 items-center justify-center rounded-full border border-zinc-300 hover:border-ink disabled:opacity-30" @disabled($week === 0) aria-label="Earlier dates"><x-heroicon-m-chevron-left class="size-5" /></button>
                             <button type="button" wire:click="$set('week', {{ $week + 1 }})" class="flex size-9 items-center justify-center rounded-full border border-zinc-300 hover:border-ink disabled:opacity-30" @disabled($week >= 3) aria-label="Later dates"><x-heroicon-m-chevron-right class="size-5" /></button>

@@ -21,6 +21,12 @@ it('shows live prices, top detailers and their next free time', function () {
         ->assertSeeText('Next free Mon 1 Mar, 10:00');
 });
 
+it("promises only what's true about paying", function () {
+    $this->get('/')->assertOk()
+        ->assertSee('Free to cancel up to '.config('bookings.cancellation.full_refund_until_hours_before').'h before')
+        ->assertDontSee('Paid only after the job');
+});
+
 it('only shows the overall rating once there are enough reviews to mean something', function () {
     $business = bookableBusiness();
     $customer = User::factory()->customer()->create();

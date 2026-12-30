@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Reviews;
 
 use App\Domain\Reviews\Models\Review;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\Reviews\Pages\ListReviews;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -15,6 +16,8 @@ use Filament\Tables\Table;
 
 class ReviewResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = Review::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;

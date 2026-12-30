@@ -19,7 +19,8 @@ class Register extends BaseRegister
             $this->getPasswordFormComponent(),
             $this->getPasswordConfirmationFormComponent(),
             Checkbox::make('terms')
-                ->label(new HtmlString('I agree to the <a href="'.e(route('legal.detailers')).'" target="_blank" class="underline">detailer terms</a> and have read the <a href="'.e(route('legal.privacy')).'" target="_blank" class="underline">privacy policy</a>.'))
+                // Inline styles: Filament's compiled CSS has no underline utility.
+                ->label(new HtmlString('I agree to the <a href="'.e(route('legal.detailers')).'" target="_blank" style="text-decoration: underline">detailer terms</a> and have read the <a href="'.e(route('legal.privacy')).'" target="_blank" style="text-decoration: underline">privacy policy</a>.'))
                 ->accepted()
                 ->validationMessages(['accepted' => 'Please agree to the detailer terms to list your business.'])
                 ->dehydrated(false),

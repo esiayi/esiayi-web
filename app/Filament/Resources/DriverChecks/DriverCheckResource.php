@@ -5,6 +5,7 @@ namespace App\Filament\Resources\DriverChecks;
 use App\Domain\Fleet\Actions\ReviewDriverCheck;
 use App\Domain\Fleet\Enums\DriverCheckStatus;
 use App\Domain\Fleet\Models\DriverCheck;
+use App\Filament\Concerns\SentenceCaseLabels;
 use App\Filament\Resources\DriverChecks\Pages\ListDriverChecks;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -23,6 +24,8 @@ use UnitEnum;
 
 class DriverCheckResource extends Resource
 {
+    use SentenceCaseLabels;
+
     protected static ?string $model = DriverCheck::class;
 
     protected static string|UnitEnum|null $navigationGroup = 'Courtesy cars';
