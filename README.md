@@ -41,7 +41,9 @@ Without Stripe keys the site still works up to holding a time, and says online p
 2. Pay with Stripe's test card 4242 4242 4242 4242, any future date and any CVC. The page you come back to asks Stripe directly, so the booking confirms even without webhooks.
 3. For webhooks too (refunds made in Stripe, disputes, detailer onboarding), run `docker compose --profile stripe up -d stripe` and copy the `whsec_` secret from `docker compose logs stripe` into `STRIPE_WEBHOOK_SECRET`.
 
-The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out.
+The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out. The seed also adds a paid booking for the demo customer starting 30 minutes after seeding, so you can try Start and Mark done in the detailer portal, and a reviewed one from last week.
+
+To soft-launch in a few areas, set `LAUNCH_AREAS=SW,SE,W` (postcode areas). Customers elsewhere can join a waitlist.
 
 ## Tests and code style
 
@@ -60,8 +62,8 @@ Tests run against the `esiayi_test` database, which Postgres creates on first st
 | 1. Detailers and catalogue | Done except payouts | A detailer can get approved and set up services, prices per car size, add-ons, hours, vans and bays, time off and documents. Stripe payouts wait for the business's Stripe account. |
 | 2. Booking engine | Done | A customer can add a car, find a detailer, see real free times and hold a slot. Detailers and staff see bookings. |
 | 3. Payments | Done, needs live keys | Pay with 3-D Secure, confirm by webhook, automatic refunds, payouts after the job, nightly reconciliation, detailer onboarding with Stripe Connect. Waiting for the business's Stripe account and fee decision (15% for now). |
-| 4. Job day and trust | Next | Reminders, photos, completion, problem reports, reviews, cancellations. Soft launch. |
-| 5. Courtesy cars | | Fleet, licence checks, car offer at checkout, handover and return, deposits and damage charges. |
+| 4. Job day and trust | Done | Reminders, on the way, before and after photos, completion, problem reports that hold payouts, reviews, customer cancellation by policy, insurance expiry warnings, launch areas with a waitlist. SMS and on-the-day re-pricing are left for later. |
+| 5. Courtesy cars | Next, after talking to an insurer | Fleet, licence checks, car offer at checkout, handover and return, deposits and damage charges. |
 
 ## Deploying (not set up yet)
 

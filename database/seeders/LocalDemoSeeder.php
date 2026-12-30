@@ -6,14 +6,19 @@ use App\Domain\Accounts\Enums\DocumentType;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\BusinessDocument;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Domain\Payments\Enums\PaymentStatus;
+use App\Domain\Reviews\Models\Review;
 use App\Domain\Scheduling\Enums\StationKind;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 
-// Local development only: two bookable detailers and a customer with a car. Password: password
+// Local development only: two bookable detailers, a customer with a car, a paid booking starting soon and a reviewed one. Password: password
 class LocalDemoSeeder extends Seeder
 {
     public function run(): void
@@ -94,6 +99,37 @@ class LocalDemoSeeder extends Seeder
             $gleam->stations()->create(['name' => $name, 'kind' => StationKind::Van, 'travel_buffer_min' => 20])
                 ->openingHours()->create(['days' => [1, 2, 3, 4, 5, 6, 7], 'opens_at' => '07:00', 'closes_at' => '19:00']);
         }
+
+        $car = $customer->vehicles()->first();
+
+        // Paid without Stripe, so the job-day screens have something to work on locally.
+        $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->addMinutes(30)->startOfMinute(), BookingStatus::Confirmed);
+
+        $past = $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->subDays(5)->setTime(10, 0), BookingStatus::PaidOut);
+        Review::create(['booking_id' => $past->id, 'detailer_business_id' => $bright->id, 'customer_id' => $customer->id, 'rating' => 5, 'comment' => 'Car looks new. Turned up on time and kept me posted.']);
+    }
+
+    private function paidBooking(DetailerBusiness $business, $station, $service, $car, CarbonImmutable $start, BookingStatus $status): Booking
+    {
+        $price = $service->prices()->where('size_class', $car->size_class)->first();
+        $end = $start->addMinutes($price->duration_min);
+        $fee = (int) round($price->price_pence * config('payments.fee_percent') / 100);
+
+        $booking = $business->bookings()->create([
+            'customer_id' => $car->user_id, 'station_id' => $station->id, 'service_id' => $service->id, 'customer_vehicle_id' => $car->id,
+            'vehicle_registration' => $car->registration, 'vehicle_description' => $car->description(), 'size_class' => $car->size_class,
+            'mode' => ServiceMode::Unit, 'status' => $status, 'starts_at' => $start, 'ends_at' => $end, 'blocked_until' => $end->addMinutes($station->travel_buffer_min),
+            'duration_min' => $price->duration_min, 'total_pence' => $price->price_pence, 'fee_pence' => $fee, 'detailer_share_pence' => $price->price_pence - $fee,
+            'confirmed_at' => $start->subDays(2), 'completed_at' => $status === BookingStatus::PaidOut ? $end : null,
+        ]);
+        $booking->items()->create(['kind' => 'service', 'name' => $service->name, 'price_pence' => $price->price_pence, 'duration_min' => $price->duration_min]);
+        $booking->events()->create(['to_status' => $status]);
+        $booking->payment()->create([
+            'stripe_payment_intent_id' => 'pi_demo_'.$booking->id, 'stripe_charge_id' => 'ch_demo_'.$booking->id,
+            'amount_pence' => $price->price_pence, 'status' => PaymentStatus::Succeeded, 'paid_at' => $start->subDays(2),
+        ]);
+
+        return $booking;
     }
 
     private function business(User $owner, array $attributes): DetailerBusiness
