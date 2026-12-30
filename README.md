@@ -45,8 +45,8 @@ Tests run against the `esiayi_test` database, which Postgres creates on first st
 | Phase | Status | Done when |
 |---|---|---|
 | 0. Foundations | Done | Laravel 13 on Postgres and Redis, Horizon and the scheduler, roles, both Filament panels, detailer sign-up with businesses as teams, Sentry wiring, tests and CI. |
-| 1. Detailers and catalogue | Next | A detailer can connect Stripe, get approved and set up services, prices per car size, hours and vans. |
-| 2. Booking engine | | A customer can add a car, find a detailer, see real free times and hold a slot. |
+| 1. Detailers and catalogue | Done except payouts | A detailer can get approved and set up services, prices per car size, add-ons, hours, vans and bays, time off and documents. Stripe payouts wait for the business's Stripe account. |
+| 2. Booking engine | Next | A customer can add a car, find a detailer, see real free times and hold a slot. |
 | 3. Payments | | Pay with 3-D Secure, confirm by webhook, automatic refunds, payouts after the job, nightly reconciliation. |
 | 4. Job day and trust | | Reminders, photos, completion, problem reports, reviews, cancellations. Soft launch. |
 | 5. Courtesy cars | | Fleet, licence checks, car offer at checkout, handover and return, deposits and damage charges. |

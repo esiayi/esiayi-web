@@ -16,6 +16,8 @@ docker compose exec app ./vendor/bin/pint             # code style
 
 Before calling a change done: Pint clean and the tests that cover it passing.
 
+Feature tests block real HTTP calls and fake the postcode lookup job. Use `actingAsDetailer()` and `actingAsStaff()` from `tests/Pest.php` to test Filament pages; they set the panel and team the way a request would.
+
 ## Conventions
 
 - **Modules live in `app/Domain/<Module>`** (Accounts, later Catalogue, Scheduling, Bookings, Payments, Fleet, Reviews, Notifications), each with its own Models, Enums, Actions and Events. `App\Models\User` stays where Laravel expects it.
