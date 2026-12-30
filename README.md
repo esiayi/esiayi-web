@@ -76,3 +76,15 @@ Staging and production need:
 - a cron entry for `php artisan schedule:run` every minute.
 
 In production, set `APP_ENV=production` and `APP_DEBUG=false`, plus `SENTRY_LARAVEL_DSN` for error tracking. Each environment needs its own Stripe keys.
+
+## Photo credits
+
+The photos in `public/images/photos` are from Unsplash, free to use under the [Unsplash License](https://unsplash.com/license):
+
+- Foam wash: [Willian Cittadin](https://unsplash.com/@_willpic)
+- Machine polish and interior detailing: [Luay Barani](https://unsplash.com/@luaybarani)
+- Car in a garage: [Ville Kaisla](https://unsplash.com/@villekaisla)
+- Tyre cleaning: [Zac Nielson](https://unsplash.com/@zacherynielson)
+- Mercedes G-Class: [William Daigneault](https://unsplash.com/@williamdaigneault)
+
+They're atmosphere only. Detailer cards and pages show each detailer's own cover photo, or the paint visual until they add one.

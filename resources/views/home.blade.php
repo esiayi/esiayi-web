@@ -15,6 +15,11 @@
         'headlight-restoration' => 'Yellowed lenses clear again, and safer.',
         'engine-bay-clean' => 'Degreased, dressed and showroom tidy.',
     ];
+    // Licensed from Unsplash (credits in the README). Ceramic coating keeps the beaded paint, which is what it looks like.
+    $photos = [
+        'exterior-wash' => 'foam-wash.jpg', 'full-valet' => 'wheel-clean.jpg', 'interior-deep-clean' => 'interior-detail.jpg',
+        'machine-polish' => 'machine-polish.jpg', 'paint-correction' => 'machine-polish.jpg',
+    ];
     $showRating = $stats['reviews'] >= 10;
     $postcode = session('search.postcode', '');
 @endphp
@@ -97,8 +102,14 @@
             @foreach ($categoryList->take(3) as $i => $category)
                 <a href="{{ route('search', ['service' => $category->slug, 'postcode' => $postcode ?: null]) }}"
                    class="group relative flex min-h-80 flex-col justify-end overflow-hidden rounded-3xl p-7 text-white">
-                    <div class="absolute inset-0 transition duration-500 group-hover:scale-105"><x-paint state="after" :id="'svc'.$i" :seed="11 + $i * 7" :beads="[34, 46, 70][$i]" :tint="['blue', 'graphite', 'pearl'][$i]" /></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent"></div>
+                    <div class="absolute inset-0 transition duration-700 group-hover:scale-105">
+                        @if (isset($photos[$category->slug]))
+                            <img src="{{ asset('images/photos/'.$photos[$category->slug]) }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                        @else
+                            <x-paint state="after" :id="'svc'.$i" :seed="11 + $i * 7" :beads="[34, 46, 70][$i]" :tint="['blue', 'graphite', 'pearl'][$i]" />
+                        @endif
+                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/5"></div>
                     <div class="relative">
                         <x-dynamic-component :component="$icons[$category->slug] ?? 'heroicon-o-sparkles'" class="size-8 text-brand" aria-hidden="true" />
                         <h3 class="display mt-4 text-4xl">{{ $category->name }}</h3>
@@ -126,8 +137,10 @@
     </section>
 
     {{-- How it works --}}
-    <section id="how-it-works" class="surface-dark on-dark text-white">
-        <div class="container-page py-24">
+    <section id="how-it-works" class="surface-dark on-dark relative overflow-hidden text-white">
+        <img src="{{ asset('images/photos/black-mercedes.jpg') }}" alt="" loading="lazy" decoding="async"
+             class="pointer-events-none absolute inset-y-0 right-0 h-full w-full object-cover opacity-40 [mask-image:linear-gradient(to_right,transparent,black_70%)] sm:w-3/5">
+        <div class="relative container-page py-24">
             <p class="eyebrow">How it works</p>
             <h2 class="display mt-2 max-w-2xl text-5xl sm:text-6xl">Clean car. No phone calls.</h2>
             <ol class="mt-14 grid gap-10 md:grid-cols-3">
@@ -211,11 +224,14 @@
                 <p class="mt-4 max-w-md text-lg">Set your prices and hours once. Customers book your real free times, pay up front, and you're paid after every job.</p>
                 <a href="{{ url('/partner/register') }}" class="btn btn-dark mt-8 h-12 px-6 text-base">List your business <x-heroicon-m-arrow-right class="size-5" aria-hidden="true" /></a>
             </div>
-            <ul class="grid gap-3 text-[17px] font-semibold">
-                @foreach (['No calls or quotes: customers book themselves', 'Prices per car size, set by you', 'Paid by Stripe straight to your bank', 'Before and after photos protect you'] as $point)
-                    <li class="flex items-center gap-3 rounded-2xl bg-white/35 p-4 backdrop-blur"><x-heroicon-m-check-circle class="size-6 shrink-0" aria-hidden="true" /> {{ $point }}</li>
-                @endforeach
-            </ul>
+            <div class="relative">
+                <img src="{{ asset('images/photos/machine-polish.jpg') }}" alt="A detailer machine polishing a car bonnet" loading="lazy" decoding="async" class="aspect-[4/3] w-full rounded-3xl object-cover shadow-[0_24px_60px_rgba(5,7,10,0.35)]">
+                <ul class="mt-4 grid gap-2 text-[15px] font-semibold sm:grid-cols-2">
+                    @foreach (['Customers book themselves', 'Your prices, per car size', 'Paid by Stripe to your bank', 'Photos protect you'] as $point)
+                        <li class="flex items-center gap-2 rounded-xl bg-white/40 px-3 py-2.5 backdrop-blur"><x-heroicon-m-check-circle class="size-5 shrink-0" aria-hidden="true" /> {{ $point }}</li>
+                    @endforeach
+                </ul>
+            </div>
         </div>
     </section>
 

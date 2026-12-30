@@ -10,8 +10,8 @@
                 <div class="mt-8 max-w-md">{{ $slot }}</div>
             </div>
             <div class="on-dark relative hidden min-h-[520px] lg:block">
-                <x-paint state="after" id="auth-paint" :seed="23" :beads="120" class="absolute inset-0" />
-                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-10 text-white">
+                <img src="{{ asset('images/photos/black-car.jpg') }}" alt="" class="absolute inset-0 size-full object-cover object-[50%_88%]">
+                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/85 to-transparent p-10 pt-24 text-white">
                     <p class="eyebrow">ESIAYI</p>
                     <p class="display mt-2 text-4xl">Showroom shine, booked in minutes.</p>
                 </div>
