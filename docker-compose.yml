@@ -1,0 +1,56 @@
+# Local development stack. Own project name and host ports, so it runs beside the old esiayi-web stack.
+name: esiayi-platform
+
+x-app: &app
+  build: ./docker
+  image: esiayi-platform-php:dev
+  volumes:
+    - .:/var/www/html
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "8091:80"          # http://localhost:8091
+
+  horizon:
+    <<: *app
+    command: php artisan horizon
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: esiayi
+      POSTGRES_USER: esiayi
+      POSTGRES_PASSWORD: esiayi
+    ports:
+      - "54321:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esiayi -d esiayi"]
+      interval: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "63791:6379"
+
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "8027:8025"        # inbox: http://localhost:8027
+
+volumes:
+  pgdata:

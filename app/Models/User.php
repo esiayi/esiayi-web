@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Models;
+
+use App\Domain\Accounts\Enums\UserRole;
+use App\Domain\Accounts\Models\BusinessMember;
+use App\Domain\Accounts\Models\DetailerBusiness;
+use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasTenants;
+use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+
+#[Fillable(['name', 'email', 'phone', 'password', 'role'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable implements FilamentUser, HasTenants, MustVerifyEmail
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    protected $attributes = [
+        'role' => 'customer',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+        ];
+    }
+
+    /** @return BelongsToMany<DetailerBusiness, $this> */
+    public function businesses(): BelongsToMany
+    {
+        return $this->belongsToMany(DetailerBusiness::class, 'business_members')
+            ->using(BusinessMember::class)
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === UserRole::Staff;
+    }
+
+    public function isDetailer(): bool
+    {
+        return $this->role === UserRole::Detailer;
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return match ($panel->getId()) {
+            'admin' => $this->isStaff(),
+            'partner' => $this->isDetailer(),
+            default => false,
+        };
+    }
+
+    public function getTenants(Panel $panel): Collection
+    {
+        return $this->businesses;
+    }
+
+    public function canAccessTenant(Model $tenant): bool
+    {
+        return $this->businesses()->whereKey($tenant->getKey())->exists();
+    }
+}
