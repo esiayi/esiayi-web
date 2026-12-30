@@ -33,6 +33,16 @@ docker compose exec app php artisan migrate --seed
 
 Without a `DVLA_API_KEY`, customers type their car's make and colour instead of looking the registration up.
 
+### Payments locally
+
+Without Stripe keys the site still works up to holding a time, and says online payment isn't switched on. To try paying:
+
+1. Put test-mode keys from a Stripe account in `.env`: `STRIPE_KEY` (pk_test_) and `STRIPE_SECRET` (sk_test_).
+2. Pay with Stripe's test card 4242 4242 4242 4242, any future date and any CVC. The page you come back to asks Stripe directly, so the booking confirms even without webhooks.
+3. For webhooks too (refunds made in Stripe, disputes, detailer onboarding), run `docker compose --profile stripe up -d stripe` and copy the `whsec_` secret from `docker compose logs stripe` into `STRIPE_WEBHOOK_SECRET`.
+
+The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out.
+
 ## Tests and code style
 
 ```sh
@@ -49,8 +59,8 @@ Tests run against the `esiayi_test` database, which Postgres creates on first st
 | 0. Foundations | Done | Laravel 13 on Postgres and Redis, Horizon and the scheduler, roles, both Filament panels, detailer sign-up with businesses as teams, Sentry wiring, tests and CI. |
 | 1. Detailers and catalogue | Done except payouts | A detailer can get approved and set up services, prices per car size, add-ons, hours, vans and bays, time off and documents. Stripe payouts wait for the business's Stripe account. |
 | 2. Booking engine | Done | A customer can add a car, find a detailer, see real free times and hold a slot. Detailers and staff see bookings. |
-| 3. Payments | Next | Pay with 3-D Secure, confirm by webhook, automatic refunds, payouts after the job, nightly reconciliation. |
-| 4. Job day and trust | | Reminders, photos, completion, problem reports, reviews, cancellations. Soft launch. |
+| 3. Payments | Done, needs live keys | Pay with 3-D Secure, confirm by webhook, automatic refunds, payouts after the job, nightly reconciliation, detailer onboarding with Stripe Connect. Waiting for the business's Stripe account and fee decision (15% for now). |
+| 4. Job day and trust | Next | Reminders, photos, completion, problem reports, reviews, cancellations. Soft launch. |
 | 5. Courtesy cars | | Fleet, licence checks, car offer at checkout, handover and return, deposits and damage charges. |
 
 ## Deploying (not set up yet)
