@@ -45,9 +45,13 @@ class UserFactory extends Factory
         return $this->state(fn () => ['role' => UserRole::Detailer]);
     }
 
+    /** Staff with two-factor login already set up, as the admin panel requires outside local development. */
     public function staff(): static
     {
-        return $this->state(fn () => ['role' => UserRole::Staff]);
+        return $this->state(fn () => [
+            'role' => UserRole::Staff,
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+        ]);
     }
 
     /**

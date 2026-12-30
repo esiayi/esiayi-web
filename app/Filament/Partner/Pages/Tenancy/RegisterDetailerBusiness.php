@@ -34,9 +34,9 @@ class RegisterDetailerBusiness extends RegisterTenant
                 ->label('Base postcode')
                 ->helperText('Your unit, or where you start your day if you only work at customers\' addresses.')
                 ->required()
-                ->regex('/^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/i')
+                ->regex(DetailerBusiness::POSTCODE_PATTERN)
                 ->validationMessages(['regex' => 'Enter a UK postcode, like SW1A 1AA.'])
-                ->dehydrateStateUsing(fn (string $state) => strtoupper(trim($state))),
+                ->dehydrateStateUsing(fn (string $state) => DetailerBusiness::normalisePostcode($state)),
         ]);
     }
 
