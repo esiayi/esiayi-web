@@ -7,6 +7,8 @@ use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\Service;
+use App\Domain\Payments\Models\Payment;
+use App\Domain\Payments\Models\Payout;
 use App\Domain\Scheduling\Models\Station;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
@@ -16,12 +18,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'customer_id', 'detailer_business_id', 'station_id', 'service_id', 'customer_vehicle_id',
     'vehicle_registration', 'vehicle_description', 'size_class', 'mode', 'status',
-    'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'duration_min', 'total_pence',
+    'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'confirmed_at', 'completed_at', 'duration_min', 'total_pence', 'fee_pence', 'detailer_share_pence',
     'address_line_1', 'address_line_2', 'town', 'postcode', 'latitude', 'longitude', 'customer_notes',
 ])]
 class Booking extends Model
@@ -45,6 +48,10 @@ class Booking extends Model
             'ends_at' => 'immutable_datetime',
             'blocked_until' => 'immutable_datetime',
             'hold_expires_at' => 'immutable_datetime',
+            'confirmed_at' => 'immutable_datetime',
+            'completed_at' => 'immutable_datetime',
+            'fee_pence' => 'integer',
+            'detailer_share_pence' => 'integer',
             'duration_min' => 'integer',
             'total_pence' => 'integer',
             'latitude' => 'float',
@@ -85,6 +92,18 @@ class Booking extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class, 'customer_vehicle_id');
+    }
+
+    /** @return HasOne<Payment, $this> */
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class);
+    }
+
+    /** @return HasOne<Payout, $this> */
+    public function payout(): HasOne
+    {
+        return $this->hasOne(Payout::class);
     }
 
     /** @return HasMany<BookingItem, $this> */

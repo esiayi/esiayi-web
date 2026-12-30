@@ -1,10 +1,16 @@
 <?php
 
 use App\Domain\Accounts\Enums\DocumentType;
+use App\Domain\Accounts\Enums\MemberRole;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Jobs\LocateBusinessPostcode;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Bookings\Actions\HoldSlot;
+use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Domain\Payments\Actions\StartPayment;
+use App\Domain\Payments\Actions\SyncPaymentIntent;
+use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -12,6 +18,8 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Tests\Fakes\FakeStripe;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -101,4 +109,33 @@ function carFor(User $customer, string $size = 'small', string $registration = '
 function atLondonTime(string $datetime): void
 {
     test()->travelTo(CarbonImmutable::parse($datetime, 'Europe/London'));
+}
+
+function fakeStripe(): FakeStripe
+{
+    $fake = new FakeStripe;
+    app()->instance(StripeGateway::class, $fake);
+
+    return $fake;
+}
+
+/**
+ * A booking held, paid and confirmed: £60 Full valet, small car, on a business with a connected Stripe account.
+ *
+ * @return array{0: Booking, 1: FakeStripe}
+ */
+function paidBooking(array $business = []): array
+{
+    $stripe = app(StripeGateway::class);
+    $stripe = $stripe instanceof FakeStripe ? $stripe : fakeStripe();
+
+    $business = bookableBusiness(['service_mode' => ServiceMode::Unit, 'unit_address' => '1 Unit Road', 'coverage_miles' => null, 'stripe_account_id' => 'acct_'.Str::random(10), ...$business], ServiceMode::Unit);
+    $business->addMember(User::factory()->detailer()->create(), MemberRole::Owner);
+    $customer = User::factory()->customer()->create();
+
+    $booking = app(HoldSlot::class)($customer, $business->services()->sole(), carFor($customer), ServiceMode::Unit, CarbonImmutable::parse('2027-03-02 10:00', 'Europe/London'));
+    $intent = app(StartPayment::class)($booking);
+    app(SyncPaymentIntent::class)($stripe->succeed($intent->id));
+
+    return [$booking->refresh(), $stripe];
 }

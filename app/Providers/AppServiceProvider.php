@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Payments\Stripe\StripeClientGateway;
+use App\Domain\Payments\Stripe\StripeGateway;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(StripeGateway::class, StripeClientGateway::class);
     }
 
     /**

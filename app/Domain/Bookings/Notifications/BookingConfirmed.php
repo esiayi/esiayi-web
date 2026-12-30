@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Domain\Bookings\Notifications;
+
+use App\Domain\Accounts\Enums\ServiceMode;
+use App\Domain\Bookings\Models\Booking;
+use App\Support\Format;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class BookingConfirmed extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public Booking $booking) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $b = $this->booking->loadMissing('business');
+        $where = $b->mode === ServiceMode::Mobile
+            ? collect([$b->address_line_1, $b->postcode])->filter()->join(', ')
+            : "{$b->business->unit_address}, {$b->business->base_postcode}";
+
+        return (new MailMessage)
+            ->subject("Booked: {$b->business->name}, ".Format::when($b->starts_at))
+            ->greeting('You\'re booked in')
+            ->line("{$b->business->name} will see you on ".Format::when($b->starts_at).'.')
+            ->line("Where: {$where}")
+            ->line("Car: {$b->vehicle_registration}")
+            ->line('Paid: '.Format::money($b->total_pence))
+            ->action('See your booking', route('bookings.show', $b))
+            ->line("Your reference is {$b->reference}.");
+    }
+}

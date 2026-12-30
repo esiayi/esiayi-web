@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Domain\Bookings\Notifications;
+
+use App\Domain\Bookings\Models\Booking;
+use App\Support\Format;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/** To the customer when the detailer or ESIAYI cancels. */
+class BookingCancelled extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public Booking $booking, public int $refundedPence, public ?string $reason = null) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $b = $this->booking->loadMissing('business');
+
+        $mail = (new MailMessage)
+            ->subject("Cancelled: {$b->business->name}, ".Format::when($b->starts_at))
+            ->line("Sorry, your booking with {$b->business->name} on ".Format::when($b->starts_at).' has been cancelled.');
+
+        if ($this->reason) {
+            $mail->line("Reason: {$this->reason}");
+        }
+
+        if ($this->refundedPence > 0) {
+            $mail->line('We\'ve refunded '.Format::money($this->refundedPence).'. It usually reaches your card in 5 to 10 days.');
+        }
+
+        return $mail->action('Find another time', route('detailers.show', $b->business));
+    }
+}

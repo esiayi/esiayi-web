@@ -90,6 +90,8 @@ final class HoldSlot
                         'hold_expires_at' => now()->addMinutes(config('bookings.hold_minutes')),
                         'duration_min' => $quote->durationMin(),
                         'total_pence' => $quote->totalPence(),
+                        'fee_pence' => $fee = (int) round($quote->totalPence() * config('payments.fee_percent') / 100),
+                        'detailer_share_pence' => $quote->totalPence() - $fee,
                         'address_line_1' => $location ? trim($address['address_line_1']) : null,
                         'address_line_2' => $location ? (trim($address['address_line_2'] ?? '') ?: null) : null,
                         'town' => $location ? (trim($address['town'] ?? '') ?: null) : null,

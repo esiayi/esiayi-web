@@ -35,7 +35,7 @@ final class Readiness
             ['key' => 'services', 'label' => 'At least one service with prices', 'hint' => 'Set a price and time for each car size you take.', 'done' => $priced],
             ['key' => 'hours', 'label' => 'A van or bay with working hours', 'hint' => 'Customers can only book times you work.', 'done' => $scheduled],
             ['key' => 'approved', 'label' => 'Approved by ESIAYI', 'hint' => 'We check your documents, usually within two working days.', 'done' => $business->status === BusinessStatus::Approved],
-            ['key' => 'payouts', 'label' => 'Payouts connected', 'hint' => 'Connect your bank through Stripe. Coming soon.', 'done' => $business->payouts_enabled],
+            ['key' => 'payouts', 'label' => 'Payouts connected', 'hint' => 'Connect your bank through Stripe on the Payouts page.', 'done' => $business->payouts_enabled],
         ]);
     }
 
