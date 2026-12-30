@@ -28,4 +28,9 @@ class SetupChecklist extends Widget
             'complete' => $readiness->isComplete(),
         ];
     }
+
+    public static function canView(): bool
+    {
+        return ! (Filament::getTenant()?->readiness()->isComplete() ?? true);
+    }
 }

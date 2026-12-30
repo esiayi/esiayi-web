@@ -46,6 +46,7 @@ class PartnerPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Partner/Widgets'), for: 'App\Filament\Partner\Widgets')
             ->widgets([])
+            ->favicon(asset('favicon.svg'))
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
