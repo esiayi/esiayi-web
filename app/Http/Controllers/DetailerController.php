@@ -16,10 +16,14 @@ class DetailerController
             'services' => fn ($q) => $q->where('is_active', true)->has('prices')->with(['category', 'prices', 'addOns' => fn ($q) => $q->where('add_ons.is_active', true)])->orderBy('name'),
         ]);
 
+        $reviews = $business->reviews()->visible();
         $location = session('search.location');
 
         return view('detailers.show', [
             'business' => $business,
+            'rating' => (clone $reviews)->avg('rating'),
+            'reviewCount' => (clone $reviews)->count(),
+            'reviews' => (clone $reviews)->with('customer')->latest()->limit(10)->get(),
             'distance' => $location ? Postcodes::milesBetween($business->latitude, $business->longitude, $location['latitude'], $location['longitude']) : null,
         ]);
     }

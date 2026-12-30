@@ -49,6 +49,8 @@ final class FindDetailers
                 ->where('services.is_active', true)
                 ->when($categoryId, fn ($q) => $q->where('services.service_category_id', $categoryId))
                 ->selectRaw('min(service_prices.price_pence)'), 'from_pence')
+            ->withAvg(['reviews as rating' => fn (Builder $q) => $q->whereNull('hidden_at')], 'rating')
+            ->withCount(['reviews as review_count' => fn (Builder $q) => $q->whereNull('hidden_at')])
             ->orderBy('distance_miles')
             ->orderBy('detailer_businesses.id')
             ->paginate($perPage)

@@ -7,6 +7,7 @@ use App\Domain\Accounts\Enums\DocumentType;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\BusinessDocument;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Bookings\Enums\BookingStatus;
 use App\Filament\Resources\DetailerBusinesses\Tables\DetailerBusinessesTable;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -44,6 +45,11 @@ class DetailerBusinessInfolist
                         TextEntry::make('unit_address')
                             ->label('Unit')
                             ->visible(fn (DetailerBusiness $record) => $record->service_mode->coversUnit()),
+                        TextEntry::make('rating')->label('Rating')->state(fn (DetailerBusiness $record) => ($count = $record->reviews()->visible()->count())
+                            ? number_format($record->reviews()->visible()->avg('rating'), 1)." from {$count}"
+                            : 'No reviews yet'),
+                        TextEntry::make('detailer_cancellations')->label('Jobs they cancelled')->state(fn (DetailerBusiness $record) => $record->bookings()
+                            ->whereHas('events', fn ($q) => $q->where('to_status', BookingStatus::CancelledByDetailer))->count()),
                         TextEntry::make('phone')
                             ->placeholder('Not given'),
                         TextEntry::make('about')

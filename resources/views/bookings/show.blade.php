@@ -1,4 +1,10 @@
-@php use App\Support\Format; use App\Domain\Accounts\Enums\ServiceMode; @endphp
+@php
+    use App\Support\Format;
+    use App\Domain\Accounts\Enums\ServiceMode;
+    use App\Domain\Bookings\Enums\BookingStatus;
+    use App\Domain\Bookings\Support\CancellationPolicy;
+    $openIssue = $booking->issues->firstWhere('status', 'open');
+@endphp
 <x-layouts::app :title="'Booking '.$booking->reference">
     <div class="mx-auto max-w-2xl px-4 py-10 sm:px-6">
         <p class="text-sm text-zinc-500">Booking {{ $booking->reference }}</p>
@@ -16,7 +22,9 @@
                 </div>
             </div>
         @else
-            <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium">{{ $booking->status->label() }}</p>
+            <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium">
+                {{ $booking->status === BookingStatus::Confirmed && $booking->on_the_way_at !== null ? 'On the way' : $booking->status->customerLabel() }}
+            </p>
         @endif
 
         <div class="card mt-6 divide-y divide-zinc-100">
@@ -28,7 +36,7 @@
                     <dd class="mt-0.5 font-medium">
                         @if ($booking->mode === ServiceMode::Mobile)
                             {{ collect([$booking->address_line_1, $booking->address_line_2, $booking->town, $booking->postcode])->filter()->join(', ') }}
-                        @elseif ($booking->status->blocksTime() && ! $booking->isHeld())
+                        @elseif ($booking->payment?->status->isPaid())
                             {{ $booking->business->unit_address }}, {{ $booking->business->base_postcode }}
                         @else
                             Their unit in {{ Str::before($booking->business->base_postcode, ' ') }}. You'll see the address once you've paid.
@@ -42,15 +50,87 @@
                         <tr><td class="px-5 py-2.5">{{ $item->name }}</td><td class="px-5 py-2.5 text-right">{{ Format::money($item->price_pence) }}</td></tr>
                     @endforeach
                     <tr class="font-semibold"><td class="px-5 py-3">Total</td><td class="px-5 py-3 text-right">{{ Format::money($booking->total_pence) }}</td></tr>
+                    @if ($booking->payment?->refunded_pence)
+                        <tr class="text-zinc-600"><td class="px-5 pb-3">Refunded</td><td class="px-5 pb-3 text-right">{{ Format::money($booking->payment->refunded_pence) }}</td></tr>
+                    @endif
                 </tbody>
             </table>
         </div>
+
+        @if ($booking->photos->isNotEmpty())
+            <section class="mt-8">
+                <h2 class="font-semibold">Photos</h2>
+                @foreach (['before' => 'Before', 'after' => 'After'] as $stage => $label)
+                    @php $photos = $booking->photos->where('stage', $stage); @endphp
+                    @if ($photos->isNotEmpty())
+                        <p class="mt-4 text-sm font-medium text-zinc-500">{{ $label }}</p>
+                        <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            @foreach ($photos as $photo)
+                                <a href="{{ $photo->url() }}" target="_blank" rel="noopener"><img src="{{ $photo->url() }}" alt="{{ $label }} photo" class="aspect-square w-full rounded-lg object-cover"></a>
+                            @endforeach
+                        </div>
+                    @endif
+                @endforeach
+                @if ($booking->detailer_notes)
+                    <p class="mt-4 text-sm text-zinc-700"><span class="font-medium">From {{ $booking->business->name }}:</span> {{ $booking->detailer_notes }}</p>
+                @endif
+            </section>
+        @endif
+
+        @if ($booking->canBeReviewed())
+            <form method="POST" action="{{ route('bookings.review', $booking) }}" class="card mt-8 space-y-4 p-5">
+                @csrf
+                <h2 class="font-semibold">How did {{ $booking->business->name }} do?</h2>
+                <fieldset class="flex gap-2">
+                    <legend class="sr-only">Rating out of 5</legend>
+                    @foreach (range(1, 5) as $n)
+                        <label class="cursor-pointer rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white">
+                            <input type="radio" name="rating" value="{{ $n }}" class="sr-only" required @checked(old('rating') == $n)> {{ $n }}
+                        </label>
+                    @endforeach
+                </fieldset>
+                @error('rating') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                <textarea name="comment" rows="3" class="input" placeholder="What stood out? (optional)">{{ old('comment') }}</textarea>
+                <button class="btn btn-primary">Post review</button>
+            </form>
+        @elseif ($booking->review)
+            <div class="card mt-8 p-5 text-sm">
+                <p class="font-semibold">Your review: {{ $booking->review->rating }} out of 5</p>
+                @if ($booking->review->comment)<p class="mt-1 text-zinc-700">{{ $booking->review->comment }}</p>@endif
+            </div>
+        @endif
+
+        @if ($openIssue)
+            <div class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                You reported a problem. We're looking into it and will email you.
+            </div>
+        @elseif ($booking->canReportProblem())
+            <details class="mt-8">
+                <summary class="cursor-pointer text-sm font-medium text-zinc-700">Something not right? Report a problem</summary>
+                <form method="POST" action="{{ route('bookings.problem', $booking) }}" class="mt-3 space-y-3">
+                    @csrf
+                    <textarea name="description" rows="4" required minlength="10" class="input" placeholder="Tell us what happened">{{ old('description') }}</textarea>
+                    @error('description') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    <button class="btn btn-secondary">Send to ESIAYI</button>
+                    <p class="text-xs text-zinc-500">You can report a problem until {{ Format::when($booking->completed_at->addHours(config('bookings.problem_window_hours'))) }}.</p>
+                </form>
+            </details>
+        @endif
 
         @if ($booking->isHeld())
             <form method="POST" action="{{ route('bookings.release', $booking) }}" class="mt-6">
                 @csrf
                 <button class="btn btn-secondary">Let this time go</button>
             </form>
+        @elseif ($booking->status === BookingStatus::Confirmed)
+            <div class="mt-8 border-t border-zinc-200 pt-6">
+                <p class="text-sm text-zinc-600">{{ CancellationPolicy::describe($booking) }}</p>
+                <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="mt-3"
+                      onsubmit="return confirm('Cancel this booking? You\'ll get {{ Format::money(CancellationPolicy::refundPence($booking)) }} back.')">
+                    @csrf
+                    <button class="btn btn-secondary">Cancel booking</button>
+                </form>
+            </div>
         @endif
     </div>
 </x-layouts::app>

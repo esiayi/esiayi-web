@@ -7,12 +7,21 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Livewire\BookService;
 use App\Livewire\ManageVehicles;
+use App\Models\WaitlistEntry;
+use App\Support\Postcodes;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::post('/stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
+Route::post('/waitlist', function (Request $request) {
+    $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'postcode' => ['required', 'regex:'.Postcodes::PATTERN]]);
+    WaitlistEntry::updateOrCreate(['email' => strtolower($data['email'])], ['postcode' => Postcodes::normalise($data['postcode'])]);
+
+    return redirect()->route('home')->with('status', "Thanks. We'll email you when you can book near {$data['postcode']}.");
+})->middleware('throttle:5,1')->name('waitlist');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/book/{business:slug}/{service}', BookService::class)->scopeBindings()->name('book');
@@ -21,4 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');
+    Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
+    Route::post('/bookings/{booking}/problem', [BookingController::class, 'reportProblem'])->middleware('throttle:5,60')->name('bookings.problem');
+    Route::post('/bookings/{booking}/review', [BookingController::class, 'review'])->name('bookings.review');
 });

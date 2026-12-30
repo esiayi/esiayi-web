@@ -9,12 +9,12 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** To the customer when the detailer or ESIAYI cancels. */
+/** To the customer when a booking is cancelled, by them, the detailer or ESIAYI. */
 class BookingCancelled extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public Booking $booking, public int $refundedPence, public ?string $reason = null) {}
+    public function __construct(public Booking $booking, public int $refundedPence, public ?string $reason = null, public bool $byCustomer = false) {}
 
     public function via(object $notifiable): array
     {
@@ -27,9 +27,11 @@ class BookingCancelled extends Notification implements ShouldQueue
 
         $mail = (new MailMessage)
             ->subject("Cancelled: {$b->business->name}, ".Format::when($b->starts_at))
-            ->line("Sorry, your booking with {$b->business->name} on ".Format::when($b->starts_at).' has been cancelled.');
+            ->line($this->byCustomer
+                ? "You've cancelled your booking with {$b->business->name} on ".Format::when($b->starts_at).'.'
+                : "Sorry, your booking with {$b->business->name} on ".Format::when($b->starts_at).' has been cancelled.');
 
-        if ($this->reason) {
+        if ($this->reason && ! $this->byCustomer) {
             $mail->line("Reason: {$this->reason}");
         }
 

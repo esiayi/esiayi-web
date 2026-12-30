@@ -17,6 +17,22 @@ final class Postcodes
         return (bool) preg_match(self::PATTERN, trim($postcode));
     }
 
+    /** "SW1A 2AA" is in area "SW". */
+    public static function area(string $postcode): string
+    {
+        preg_match('/^[A-Z]+/', strtoupper(trim($postcode)), $m);
+
+        return $m[0] ?? '';
+    }
+
+    /** Whether ESIAYI takes bookings there yet. No launch areas set means everywhere. */
+    public static function inLaunchArea(string $postcode): bool
+    {
+        $areas = config('bookings.launch_areas');
+
+        return $areas === [] || in_array(self::area($postcode), $areas, true);
+    }
+
     /** "n19gu" or "N1 9GU " becomes "N1 9GU". */
     public static function normalise(string $postcode): string
     {

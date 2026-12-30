@@ -9,6 +9,16 @@
     <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         @if ($problem)
             <p class="text-zinc-700">{{ $problem }}</p>
+        @elseif ($outsideLaunch)
+            <h1 class="text-xl font-semibold">We're not in {{ Str::before($postcode, ' ') }} yet</h1>
+            <p class="mt-2 max-w-xl text-zinc-600">We're starting in {{ collect(config('bookings.launch_areas'))->join(', ', ' and ') }} postcodes. Leave your email and we'll tell you when you can book near you.</p>
+            <form method="POST" action="{{ route('waitlist') }}" class="mt-6 flex max-w-md flex-col gap-3 sm:flex-row">
+                @csrf
+                <input type="hidden" name="postcode" value="{{ $postcode }}">
+                <label for="waitlist-email" class="sr-only">Email</label>
+                <input id="waitlist-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com" class="input">
+                <button class="btn btn-primary shrink-0">Tell me</button>
+            </form>
         @elseif ($results === null)
             <p class="text-zinc-700">Enter your postcode to see who covers your area.</p>
         @elseif ($results->isEmpty())
@@ -28,7 +38,10 @@
                     <li>
                         <a href="{{ route('detailers.show', $business) }}" class="card block h-full p-5 transition-shadow hover:shadow-md">
                             <div class="flex items-start justify-between gap-4">
-                                <h2 class="font-semibold">{{ $business->name }}</h2>
+                                <div>
+                                    <h2 class="font-semibold">{{ $business->name }}</h2>
+                                    <p class="mt-0.5 text-sm text-zinc-600">{{ $business->review_count ? number_format($business->rating, 1).' ★ ('.$business->review_count.')' : 'New on ESIAYI' }}</p>
+                                </div>
                                 @if ($business->from_pence)
                                     <p class="shrink-0 text-sm text-zinc-600">from <span class="font-semibold text-zinc-900">{{ Format::money($business->from_pence) }}</span></p>
                                 @endif

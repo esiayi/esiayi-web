@@ -18,7 +18,7 @@ class SearchController
         $categories = ServiceCategory::active()->orderBy('sort')->get();
         $category = $categories->firstWhere('slug', $request->query('service'));
         $postcode = trim((string) $request->query('postcode'));
-        $view = ['categories' => $categories, 'category' => $category, 'postcode' => $postcode, 'results' => null, 'problem' => null];
+        $view = ['categories' => $categories, 'category' => $category, 'postcode' => $postcode, 'results' => null, 'problem' => null, 'outsideLaunch' => false];
 
         if ($postcode === '') {
             return view('search.index', $view);
@@ -29,6 +29,10 @@ class SearchController
         }
 
         $postcode = Postcodes::normalise($postcode);
+
+        if (! Postcodes::inLaunchArea($postcode)) {
+            return view('search.index', [...$view, 'postcode' => $postcode, 'outsideLaunch' => true]);
+        }
 
         try {
             $location = Postcodes::locate($postcode);

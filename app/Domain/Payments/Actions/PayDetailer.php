@@ -19,12 +19,21 @@ final class PayDetailer
 {
     public function __construct(private StripeGateway $stripe) {}
 
-    /** Completed jobs past the waiting period, paid for, not disputed, and with payouts connected. */
+    /**
+     * Completed jobs past the problem window with no open problem, and late cancellations once their time has passed.
+     * Paid for, not disputed, and with payouts connected.
+     */
     public static function due(): Builder
     {
         return Booking::query()
-            ->where('status', BookingStatus::Completed)
-            ->where('completed_at', '<=', now()->subHours(config('payments.payout_delay_hours')))
+            ->where(fn (Builder $q) => $q
+                ->where(fn (Builder $q) => $q
+                    ->where('status', BookingStatus::Completed)
+                    ->where('completed_at', '<=', now()->subHours(config('payments.payout_delay_hours')))
+                    ->whereDoesntHave('issues', fn (Builder $q) => $q->where('status', 'open')))
+                ->orWhere(fn (Builder $q) => $q
+                    ->where('status', BookingStatus::CancelledByCustomer)
+                    ->where('starts_at', '<=', now())))
             ->whereDoesntHave('payout')
             ->whereHas('payment', fn (Builder $q) => $q->whereNotNull('stripe_charge_id')->whereNull('disputed_at'))
             ->whereHas('business', fn (Builder $q) => $q->whereNotNull('stripe_account_id')->where('payouts_enabled', true));
@@ -35,7 +44,7 @@ final class PayDetailer
         $payout = DB::transaction(function () use ($booking) {
             $booking = Booking::whereKey($booking->id)->lockForUpdate()->with(['payment', 'business'])->first();
 
-            if ($booking->status !== BookingStatus::Completed || $booking->payout()->exists()) {
+            if (! in_array($booking->status, [BookingStatus::Completed, BookingStatus::CancelledByCustomer], true) || $booking->payout()->exists()) {
                 return null;
             }
 

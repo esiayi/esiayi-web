@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Bookings\Actions\CancelBooking;
+use App\Domain\Bookings\Actions\ReportProblem;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Models\Booking;
+use App\Domain\Bookings\Support\CancellationPolicy;
 use App\Domain\Payments\Actions\SyncPaymentIntent;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Reviews\Actions\LeaveReview;
+use App\Support\Format;
+use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,9 +26,11 @@ class BookingController
             ->orderByDesc('starts_at')
             ->get();
 
+        $upcoming = fn (Booking $b) => $b->status->blocksTime() && $b->ends_at->isFuture();
+
         return view('bookings.index', [
-            'upcoming' => $bookings->filter(fn (Booking $b) => $b->ends_at->isFuture())->sortBy('starts_at'),
-            'past' => $bookings->filter(fn (Booking $b) => $b->ends_at->isPast()),
+            'upcoming' => $bookings->filter($upcoming)->sortBy('starts_at'),
+            'past' => $bookings->reject($upcoming),
         ]);
     }
 
@@ -30,7 +38,54 @@ class BookingController
     {
         abort_unless($booking->customer_id === $request->user()->id, 404);
 
-        return view('bookings.show', ['booking' => $booking->load(['business', 'items', 'station'])]);
+        return view('bookings.show', ['booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues'])]);
+    }
+
+    public function cancel(Request $request, Booking $booking, CancelBooking $cancel): RedirectResponse
+    {
+        abort_unless($booking->customer_id === $request->user()->id, 404);
+
+        if ($booking->status !== BookingStatus::Confirmed) {
+            return back()->with('status', 'This booking can no longer be cancelled here. Contact us if you need help.');
+        }
+
+        $refund = CancellationPolicy::refundPence($booking);
+        $cancel($booking, BookingStatus::CancelledByCustomer, $request->user(), 'Cancelled by the customer', $refund);
+
+        return redirect()->route('bookings.show', $booking)->with('status', $refund > 0
+            ? 'Cancelled. We\'ve refunded '.Format::money($refund).'; it usually reaches your card in 5 to 10 days.'
+            : 'Cancelled.');
+    }
+
+    public function reportProblem(Request $request, Booking $booking, ReportProblem $report): RedirectResponse
+    {
+        abort_unless($booking->customer_id === $request->user()->id, 404);
+        $data = $request->validate(['description' => ['required', 'string', 'min:10', 'max:2000']]);
+
+        try {
+            $report($booking, $request->user(), $data['description']);
+        } catch (DomainException $e) {
+            return back()->with('status', $e->getMessage());
+        }
+
+        return back()->with('status', 'Thanks for telling us. We\'ll look into it and get back to you, usually within a working day.');
+    }
+
+    public function review(Request $request, Booking $booking, LeaveReview $leave): RedirectResponse
+    {
+        abort_unless($booking->customer_id === $request->user()->id, 404);
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $leave($booking, $request->user(), (int) $data['rating'], $data['comment'] ?? null);
+        } catch (DomainException $e) {
+            return back()->with('status', $e->getMessage());
+        }
+
+        return back()->with('status', 'Thanks for your review.');
     }
 
     /** Stripe sends the customer here after paying. Asks Stripe directly rather than trusting the redirect. */

@@ -18,7 +18,7 @@
                                     <p class="font-medium">{{ Format::when($booking->starts_at) }}</p>
                                     <p class="text-sm text-zinc-600">{{ $booking->business->name }} · {{ $booking->vehicle_registration }}</p>
                                 </div>
-                                <span class="text-sm text-zinc-600">{{ $booking->status->label() }}</span>
+                                <span class="text-sm text-zinc-600">{{ $booking->status->customerLabel() }}</span>
                             </a>
                         </li>
                     @endforeach

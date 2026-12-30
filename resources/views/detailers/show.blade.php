@@ -2,6 +2,7 @@
 <x-layouts::app :title="$business->name">
     <div class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         <h1 class="text-3xl font-semibold tracking-tight">{{ $business->name }}</h1>
+        <p class="mt-1 text-sm font-medium">{{ $reviewCount ? number_format($rating, 1).' ★ from '.$reviewCount.' '.Str::plural('review', $reviewCount) : 'New on ESIAYI' }}</p>
         <p class="mt-2 text-sm text-zinc-600">
             @if ($business->service_mode->coversMobile())
                 Comes to you within {{ Format::miles($business->coverage_miles) }} of {{ Str::before($business->base_postcode, ' ') }}.
@@ -43,5 +44,18 @@
                 </li>
             @endforeach
         </ul>
+
+        @if ($reviews->isNotEmpty())
+            <h2 class="mt-10 text-lg font-semibold">Reviews</h2>
+            <p class="mt-1 text-sm text-zinc-500">Only customers who booked and paid can leave one.</p>
+            <ul class="mt-4 space-y-4">
+                @foreach ($reviews as $review)
+                    <li class="border-b border-zinc-200 pb-4 text-sm">
+                        <p class="font-medium">{{ $review->rating }} ★ <span class="font-normal text-zinc-500">· {{ Str::before($review->customer->name, ' ') }}, {{ $review->created_at->format('F Y') }}</span></p>
+                        @if ($review->comment)<p class="mt-1 text-zinc-700">{{ $review->comment }}</p>@endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </div>
 </x-layouts::app>

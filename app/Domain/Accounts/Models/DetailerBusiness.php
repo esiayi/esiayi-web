@@ -11,6 +11,7 @@ use App\Domain\Accounts\Support\Readiness;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Models\AddOn;
 use App\Domain\Catalogue\Models\Service;
+use App\Domain\Reviews\Models\Review;
 use App\Domain\Scheduling\Models\Station;
 use App\Domain\Scheduling\Models\TimeOff;
 use App\Models\User;
@@ -119,6 +120,12 @@ class DetailerBusiness extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /** @return HasMany<Review, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function addMember(User $user, MemberRole $role): void
