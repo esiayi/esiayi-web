@@ -118,6 +118,7 @@ class LocalDemoSeeder extends Seeder
         $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->addMinutes(30)->startOfMinute(), BookingStatus::Confirmed);
 
         $past = $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->subDays(5)->setTime(10, 0), BookingStatus::PaidOut);
+        $past->payout()->create(['detailer_business_id' => $bright->id, 'stripe_transfer_id' => 'tr_demo_'.$past->id, 'amount_pence' => $past->detailer_share_pence]);
         Review::create(['booking_id' => $past->id, 'detailer_business_id' => $bright->id, 'customer_id' => $customer->id, 'rating' => 5, 'comment' => 'Car looks new. Turned up on time and kept me posted.']);
     }
 

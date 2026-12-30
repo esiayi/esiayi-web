@@ -39,7 +39,7 @@ Feature tests block real HTTP calls and fake the postcode lookup job. Use `actin
 
 - `/admin` (Filament, `AdminPanelProvider`) is for `role = staff` only.
 - `/partner` (Filament, `PartnerPanelProvider`) is for `role = detailer`. Each detailer business is a Filament tenant, joined through `business_members` (owner or staff). Signing up there creates a detailer, then asks them to set up a business.
-- Customers use the public website: Blade and Livewire with Tailwind, in `resources/views` and `app/Livewire`, signing in through Fortify at `/login`. Livewire 4 reserves `$this->slots`, so don't name a computed property `slots`.
+- Customers use the public website: Blade and Livewire with Tailwind, in `resources/views` and `app/Livewire`, signing in through Fortify at `/login`. Build pages from the shared classes in `resources/css/app.css` (`btn`, `input`, `card`, `chip`, `option`, `container-page`) and Heroicons components; the look is plain and native: system font, black as the one accent, hairlines, no gradients. The three areas share a session, so sign-in redirects go through `App\Http\Responses\IntendedUrl`. Livewire 4 reserves `$this->slots`, so don't name a computed property `slots`.
 - `/horizon` is for staff only.
 
 Local demo logins (`php artisan migrate:fresh --seed`): admin@esiayi.local, detailer@esiayi.local, gleam@esiayi.local and customer@esiayi.local. The local password is set in `.env` (`ADMIN_PASSWORD`) for staff, and is `password` for the demo detailers and customer.
