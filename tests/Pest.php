@@ -8,6 +8,8 @@ use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Actions\HoldSlot;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Domain\Fleet\Models\DriverCheck;
+use App\Domain\Fleet\Models\FleetVehicle;
 use App\Domain\Payments\Actions\StartPayment;
 use App\Domain\Payments\Actions\SyncPaymentIntent;
 use App\Domain\Payments\Stripe\StripeGateway;
@@ -138,4 +140,37 @@ function paidBooking(array $business = []): array
     app(SyncPaymentIntent::class)($stripe->succeed($intent->id));
 
     return [$booking->refresh(), $stripe];
+}
+
+function fleetCar(array $overrides = []): FleetVehicle
+{
+    static $n = 0;
+    $n++;
+
+    return FleetVehicle::create([
+        'registration' => "FL{$n}CAR", 'make_model' => 'Toyota Yaris Hybrid', 'gearbox' => 'automatic', 'seats' => 5, 'fuel_type' => 'hybrid',
+        'mileage' => 12000, 'mot_due' => now()->addYear(), 'insurance_due' => now()->addYear(), 'tax_due' => now()->addYear(),
+        ...$overrides,
+    ]);
+}
+
+function approvedDriver(User $user, array $overrides = []): DriverCheck
+{
+    return $user->driverChecks()->create([
+        'full_name' => $user->name, 'date_of_birth' => now()->subYears(35), 'licence_number' => 'MORGA753116SM9IJ', 'check_code' => 'Ab12Cd34',
+        'points_declared' => 0, 'licence_photo_path' => 'licences/x.jpg', 'status' => 'approved', 'approved_until' => now()->addYear(), ...$overrides,
+    ]);
+}
+
+/** A held unit booking at 10:00 on 2 March 2027 with a courtesy car, for a customer with an approved driver check. */
+function bookingWithCar(?User $customer = null): Booking
+{
+    $business = bookableBusiness(['service_mode' => ServiceMode::Unit, 'unit_address' => '1 Unit Road', 'coverage_miles' => null, 'stripe_account_id' => 'acct_'.Str::random(8)], ServiceMode::Unit);
+    $customer ??= User::factory()->customer()->create();
+    if (! $customer->driverChecks()->exists()) {
+        approvedDriver($customer);
+    }
+
+    return app(HoldSlot::class)($customer, $business->services()->sole(), carFor($customer, registration: 'CU'.Str::random(5)),
+        ServiceMode::Unit, CarbonImmutable::parse('2027-03-02 10:00', 'Europe/London'), courtesyCar: true);
 }

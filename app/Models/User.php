@@ -6,6 +6,7 @@ use App\Domain\Accounts\Enums\UserRole;
 use App\Domain\Accounts\Models\BusinessMember;
 use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Models\Booking;
+use App\Domain\Fleet\Models\DriverCheck;
 use App\Domain\Vehicles\Models\Vehicle;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
@@ -26,7 +27,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'role'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'stripe_customer_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasTenants, MustVerifyEmail
 {
@@ -65,6 +66,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'customer_id');
+    }
+
+    /** @return HasMany<DriverCheck, $this> */
+    public function driverChecks(): HasMany
+    {
+        return $this->hasMany(DriverCheck::class);
+    }
+
+    public function latestDriverCheck(): ?DriverCheck
+    {
+        return $this->driverChecks()->latest('id')->first();
     }
 
     public function isStaff(): bool

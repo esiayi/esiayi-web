@@ -3,6 +3,7 @@
 namespace App\Domain\Bookings\Actions;
 
 use App\Domain\Accounts\Enums\ServiceMode;
+use App\Domain\Bookings\Enums\BookingItemKind;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Exceptions\BookingNotAllowed;
 use App\Domain\Bookings\Exceptions\SlotTaken;
@@ -10,6 +11,7 @@ use App\Domain\Bookings\Models\Booking;
 use App\Domain\Bookings\Support\Availability;
 use App\Domain\Bookings\Support\Quote;
 use App\Domain\Catalogue\Models\Service;
+use App\Domain\Fleet\Actions\ReserveCourtesyCar;
 use App\Domain\Scheduling\Models\Station;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
@@ -25,7 +27,7 @@ final class HoldSlot
 {
     private const EXCLUSION_VIOLATION = '23P01';
 
-    public function __construct(private ExpireHolds $expireHolds) {}
+    public function __construct(private ExpireHolds $expireHolds, private ReserveCourtesyCar $reserveCar) {}
 
     /**
      * @param  list<int|string>  $addOnIds
@@ -40,6 +42,7 @@ final class HoldSlot
         array $addOnIds = [],
         array $address = [],
         ?string $notes = null,
+        bool $courtesyCar = false,
     ): Booking {
         $business = $service->business;
 
@@ -60,14 +63,21 @@ final class HoldSlot
             throw new BookingNotAllowed('You already have times held. Pay for them or let them go first.');
         }
 
+        if ($courtesyCar) {
+            $this->checkCourtesyCar($customer, $mode, $startsAt);
+        }
+
         $quote = Quote::make($service, $vehicle->size_class, $addOnIds);
+        $carPence = $courtesyCar ? config('fleet.price_pence') : 0;
+        // ESIAYI's fee and the detailer's share come from the detailing only; the courtesy car is ESIAYI's.
+        $fee = (int) round($quote->totalPence() * config('payments.fee_percent') / 100);
         $location = $mode === ServiceMode::Mobile ? $this->checkAddress($business->latitude, $business->longitude, $business->coverage_miles, $address) : null;
 
         $stationIds = Availability::for($business, $mode)->stationsFreeAt($startsAt, $quote->durationMin());
 
         foreach ($stationIds as $stationId) {
             try {
-                return DB::transaction(function () use ($stationId, $customer, $business, $service, $vehicle, $mode, $startsAt, $quote, $address, $location, $notes) {
+                return DB::transaction(function () use ($stationId, $customer, $business, $service, $vehicle, $mode, $startsAt, $quote, $address, $location, $notes, $courtesyCar, $carPence, $fee) {
                     ($this->expireHolds)($stationId);
 
                     $station = Station::findOrFail($stationId);
@@ -89,8 +99,8 @@ final class HoldSlot
                         'blocked_until' => $endsAt->addMinutes($station->travel_buffer_min),
                         'hold_expires_at' => now()->addMinutes(config('bookings.hold_minutes')),
                         'duration_min' => $quote->durationMin(),
-                        'total_pence' => $quote->totalPence(),
-                        'fee_pence' => $fee = (int) round($quote->totalPence() * config('payments.fee_percent') / 100),
+                        'total_pence' => $quote->totalPence() + $carPence,
+                        'fee_pence' => $fee,
                         'detailer_share_pence' => $quote->totalPence() - $fee,
                         'address_line_1' => $location ? trim($address['address_line_1']) : null,
                         'address_line_2' => $location ? (trim($address['address_line_2'] ?? '') ?: null) : null,
@@ -102,6 +112,11 @@ final class HoldSlot
                     ]);
 
                     $booking->items()->createMany($quote->items);
+
+                    if ($courtesyCar) {
+                        ($this->reserveCar)($booking);
+                        $booking->items()->create(['kind' => BookingItemKind::CourtesyCar, 'name' => 'Courtesy car', 'price_pence' => $carPence, 'duration_min' => 0]);
+                    }
                     $booking->events()->create(['to_status' => BookingStatus::PendingPayment, 'actor_id' => $customer->id]);
 
                     return $booking;
@@ -115,6 +130,17 @@ final class HoldSlot
         }
 
         throw new SlotTaken;
+    }
+
+    private function checkCourtesyCar(User $customer, ServiceMode $mode, CarbonImmutable $startsAt): void
+    {
+        if (! config('fleet.enabled') || $mode !== ServiceMode::Unit) {
+            throw new BookingNotAllowed('Courtesy cars are only for jobs at a detailer\'s unit.');
+        }
+
+        if (! $customer->latestDriverCheck()?->isValidOn($startsAt)) {
+            throw new BookingNotAllowed('You need an approved driver check to borrow a courtesy car.');
+        }
     }
 
     /** @return array{latitude: float, longitude: float} */

@@ -7,6 +7,7 @@ use App\Domain\Bookings\Models\Booking;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Models\User;
 use Stripe\PaymentIntent;
 
 /** Creates the booking's PaymentIntent on ESIAYI's account, or picks up the one already started. */
@@ -24,7 +25,10 @@ final class StartPayment
             return $this->stripe->retrievePaymentIntent($payment->stripe_payment_intent_id);
         }
 
+        $withCar = $booking->rental()->exists();
+
         $intent = $this->stripe->createPaymentIntent([
+            ...($withCar ? ['customer' => $this->customerId($booking->customer), 'setup_future_usage' => 'off_session'] : []),
             'amount' => $booking->total_pence,
             'currency' => config('payments.currency'),
             'automatic_payment_methods' => ['enabled' => true],
@@ -40,5 +44,18 @@ final class StartPayment
         ]);
 
         return $intent;
+    }
+
+    /** The customer's Stripe customer, created the first time they hire a car. */
+    public function customerId(User $user): string
+    {
+        if ($user->stripe_customer_id) {
+            return $user->stripe_customer_id;
+        }
+
+        $customer = $this->stripe->createCustomer(['email' => $user->email, 'name' => $user->name, 'metadata' => ['user_id' => $user->id]], "customer-{$user->id}");
+        $user->update(['stripe_customer_id' => $customer->id]);
+
+        return $customer->id;
     }
 }

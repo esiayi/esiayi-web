@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Livewire\BookService;
+use App\Livewire\DriverCheckForm;
 use App\Livewire\ManageVehicles;
 use App\Models\WaitlistEntry;
 use App\Support\Postcodes;
@@ -27,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/book/{business:slug}/{service}', BookService::class)->scopeBindings()->name('book');
     Route::get('/account/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/account/cars', ManageVehicles::class)->name('vehicles');
+    Route::get('/account/driver-check', DriverCheckForm::class)->name('driver-check');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');

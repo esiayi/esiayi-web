@@ -4,6 +4,7 @@ namespace App\Domain\Payments\Stripe;
 
 use Stripe\Account;
 use Stripe\AccountLink;
+use Stripe\Customer;
 use Stripe\Event;
 use Stripe\LoginLink;
 use Stripe\PaymentIntent;
@@ -35,6 +36,21 @@ final class StripeClientGateway implements StripeGateway
     public function retrievePaymentIntent(string $id): PaymentIntent
     {
         return $this->client()->paymentIntents->retrieve($id);
+    }
+
+    public function capturePaymentIntent(string $id, int $amount, string $idempotencyKey): PaymentIntent
+    {
+        return $this->client()->paymentIntents->capture($id, ['amount_to_capture' => $amount], ['idempotency_key' => $idempotencyKey]);
+    }
+
+    public function cancelPaymentIntent(string $id): PaymentIntent
+    {
+        return $this->client()->paymentIntents->cancel($id);
+    }
+
+    public function createCustomer(array $params, string $idempotencyKey): Customer
+    {
+        return $this->client()->customers->create($params, ['idempotency_key' => $idempotencyKey]);
     }
 
     public function createRefund(array $params, string $idempotencyKey): Refund

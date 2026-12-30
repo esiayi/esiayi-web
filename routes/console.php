@@ -3,6 +3,7 @@
 use App\Domain\Accounts\Jobs\WarnExpiringDocuments;
 use App\Domain\Bookings\Actions\ExpireHolds;
 use App\Domain\Bookings\Jobs\SendReminders;
+use App\Domain\Fleet\Jobs\CheckFleetCompliance;
 use App\Domain\Payments\Actions\Reconcile;
 use App\Domain\Payments\Jobs\PayDetailers;
 use App\Domain\Payments\Stripe\StripeGateway;
@@ -39,3 +40,4 @@ Schedule::command('payments:reconcile')->dailyAt('03:00')->withoutOverlapping();
 
 Schedule::job(new SendReminders)->everyFiveMinutes()->name('send-reminders')->withoutOverlapping();
 Schedule::job(new WarnExpiringDocuments)->dailyAt('08:00')->timezone(config('app.display_timezone'))->name('warn-expiring-documents');
+Schedule::job(new CheckFleetCompliance)->dailyAt('07:00')->timezone(config('app.display_timezone'))->name('check-fleet-compliance');

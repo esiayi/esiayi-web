@@ -4,6 +4,7 @@ namespace App\Domain\Payments\Stripe;
 
 use Stripe\Account;
 use Stripe\AccountLink;
+use Stripe\Customer;
 use Stripe\Event;
 use Stripe\LoginLink;
 use Stripe\PaymentIntent;
@@ -22,6 +23,13 @@ interface StripeGateway
     public function createPaymentIntent(array $params, string $idempotencyKey): PaymentIntent;
 
     public function retrievePaymentIntent(string $id): PaymentIntent;
+
+    public function capturePaymentIntent(string $id, int $amount, string $idempotencyKey): PaymentIntent;
+
+    /** Releases an uncaptured hold. */
+    public function cancelPaymentIntent(string $id): PaymentIntent;
+
+    public function createCustomer(array $params, string $idempotencyKey): Customer;
 
     public function createRefund(array $params, string $idempotencyKey): Refund;
 

@@ -33,10 +33,11 @@ final class Reconcile
             // The ledger writes an entry a moment after Stripe creates the object, so look a day either side.
             $stripe = [];
             foreach ($this->stripe->listCreated($list, $from->subDay()->getTimestamp(), $until->addDay()->getTimestamp()) as $object) {
-                if ($list === 'charges' && $object->status !== 'succeeded') {
+                if ($list === 'charges' && ($object->status !== 'succeeded' || $object->captured === false)) {
                     continue;
                 }
-                $stripe[$object->id] = ['amount' => (int) $object->amount, 'created' => (int) $object->created];
+                $amount = $list === 'charges' ? (int) ($object->amount_captured ?? $object->amount) : (int) $object->amount;
+                $stripe[$object->id] = ['amount' => $amount, 'created' => (int) $object->created];
             }
 
             $stripeToday = array_filter($stripe, fn ($o) => $o['created'] >= $from->getTimestamp() && $o['created'] < $until->getTimestamp());

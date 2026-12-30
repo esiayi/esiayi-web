@@ -7,6 +7,8 @@ use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\Service;
+use App\Domain\Fleet\Enums\RentalStatus;
+use App\Domain\Fleet\Models\Rental;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Models\Payout;
 use App\Domain\Reviews\Models\Review;
@@ -112,6 +114,12 @@ class Booking extends Model
         return $this->hasOne(Payout::class);
     }
 
+    /** @return HasOne<Rental, $this> */
+    public function rental(): HasOne
+    {
+        return $this->hasOne(Rental::class);
+    }
+
     /** @return HasMany<JobPhoto, $this> */
     public function photos(): HasMany
     {
@@ -191,6 +199,11 @@ class Booking extends Model
                 'actor_id' => $actor?->id,
                 'note' => $note,
             ]);
+
+            // A courtesy car only goes with a live booking.
+            if (! $to->blocksTime()) {
+                $this->rental()->where('status', RentalStatus::Reserved)->update(['status' => RentalStatus::Cancelled]);
+            }
         });
     }
 

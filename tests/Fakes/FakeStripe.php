@@ -6,7 +6,9 @@ use App\Domain\Payments\Stripe\StripeGateway;
 use Illuminate\Support\Str;
 use Stripe\Account;
 use Stripe\AccountLink;
+use Stripe\Customer;
 use Stripe\Event;
+use Stripe\Exception\CardException;
 use Stripe\Exception\SignatureVerificationException;
 use Stripe\LoginLink;
 use Stripe\PaymentIntent;
@@ -45,12 +47,21 @@ class FakeStripe implements StripeGateway
 
     public function createPaymentIntent(array $params, string $idempotencyKey): PaymentIntent
     {
+        if (($params['off_session'] ?? false) && $this->declineOffSession) {
+            throw CardException::factory('Your card was declined. This transaction requires authentication.', 402, null, null, null, 'authentication_required');
+        }
+
         return $this->once('createPaymentIntent', $params, $idempotencyKey, function () use ($params) {
             $id = 'pi_'.Str::random(12);
+            $status = match (true) {
+                ! ($params['confirm'] ?? false) => 'requires_payment_method',
+                ($params['capture_method'] ?? null) === 'manual' => 'requires_capture',
+                default => 'succeeded',
+            };
 
             return $this->paymentIntents[$id] = PaymentIntent::constructFrom([
-                'id' => $id, 'object' => 'payment_intent', 'status' => 'requires_payment_method',
-                'client_secret' => $id.'_secret_x', 'latest_charge' => null, ...$params,
+                'id' => $id, 'object' => 'payment_intent', 'status' => $status, 'client_secret' => $id.'_secret_x',
+                'latest_charge' => $status === 'succeeded' ? 'ch_'.Str::random(12) : null, ...$params,
             ]);
         });
     }
@@ -61,7 +72,7 @@ class FakeStripe implements StripeGateway
         $pi = $this->paymentIntents[$paymentIntentId];
 
         return $this->paymentIntents[$paymentIntentId] = PaymentIntent::constructFrom([
-            ...$pi->toArray(), 'status' => 'succeeded', 'latest_charge' => 'ch_'.Str::random(12),
+            ...$pi->toArray(), 'status' => 'succeeded', 'latest_charge' => 'ch_'.Str::random(12), 'payment_method' => 'pm_'.Str::random(12),
         ]);
     }
 
@@ -70,6 +81,30 @@ class FakeStripe implements StripeGateway
         $this->calls[] = ['method' => 'retrievePaymentIntent', 'params' => ['id' => $id], 'key' => null];
 
         return $this->paymentIntents[$id];
+    }
+
+    /** When set, the next off-session payment is declined, as when a bank asks for 3-D Secure. */
+    public bool $declineOffSession = false;
+
+    public function capturePaymentIntent(string $id, int $amount, string $idempotencyKey): PaymentIntent
+    {
+        return $this->once('capturePaymentIntent', ['id' => $id, 'amount_to_capture' => $amount], $idempotencyKey, function () use ($id, $amount) {
+            return $this->paymentIntents[$id] = PaymentIntent::constructFrom([
+                ...$this->paymentIntents[$id]->toArray(), 'status' => 'succeeded', 'amount_received' => $amount, 'latest_charge' => 'ch_'.Str::random(12),
+            ]);
+        });
+    }
+
+    public function cancelPaymentIntent(string $id): PaymentIntent
+    {
+        $this->calls[] = ['method' => 'cancelPaymentIntent', 'params' => ['id' => $id], 'key' => null];
+
+        return $this->paymentIntents[$id] = PaymentIntent::constructFrom([...$this->paymentIntents[$id]->toArray(), 'status' => 'canceled']);
+    }
+
+    public function createCustomer(array $params, string $idempotencyKey): Customer
+    {
+        return $this->once('createCustomer', $params, $idempotencyKey, fn () => Customer::constructFrom(['id' => 'cus_'.Str::random(12), 'object' => 'customer', ...$params]));
     }
 
     public function createRefund(array $params, string $idempotencyKey): Refund
