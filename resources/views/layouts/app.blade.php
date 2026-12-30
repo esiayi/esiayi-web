@@ -10,17 +10,21 @@
     <meta property="og:title" content="{{ $title ?? 'Book a trusted car detailer near you' }}">
     <meta property="og:description" content="{{ $description ?? 'Vetted, insured car detailers near you. Real prices, real free times.' }}">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
 <body class="flex min-h-full flex-col bg-white font-sans text-ink antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
 
-    <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur" x-data="{ menu: false }">
+    @php $dark = $darkHeader ?? false; @endphp
+    <header x-data="{ scrolled: false }" x-init="scrolled = window.scrollY > 24" x-on:scroll.window.throttle.50ms="scrolled = window.scrollY > 24"
+            class="sticky top-0 z-40 border-b transition-colors duration-300 {{ $dark ? '' : 'border-zinc-200 bg-white/95 text-ink backdrop-blur' }}"
+            @if ($dark) :class="scrolled ? 'border-zinc-200 bg-white/95 text-ink backdrop-blur' : 'border-transparent bg-transparent text-white'" @endif>
         <div class="container-page flex h-[72px] items-center justify-between gap-6">
-            <a href="{{ route('home') }}" class="text-[22px] font-bold tracking-tight">ESIAYI</a>
+            <a href="{{ route('home') }}" class="display text-[30px] leading-none tracking-normal">ESIAYI</a>
 
-            @if (($headerSearch ?? true) && ! request()->routeIs('home'))
+            @if (($headerSearch ?? true) && ! $dark)
                 <div class="hidden max-w-md flex-1 md:block">
                     <x-search-form :categories="App\Domain\Catalogue\Models\ServiceCategory::active()->orderBy('sort')->get()" :postcode="session('search.postcode', '')" size="sm" />
                 </div>
@@ -28,19 +32,19 @@
 
             <nav class="flex items-center gap-1" aria-label="Account">
                 @guest
-                    <a href="{{ url('/partner/register') }}" class="btn btn-ghost btn-sm hidden sm:inline-flex">List your business</a>
-                    <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Sign in</a>
-                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Sign up</a>
+                    <a href="{{ url('/partner/register') }}" class="nav-link hidden sm:inline-flex">List your business</a>
+                    <a href="{{ route('login') }}" class="nav-link">Sign in</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm ml-1">Sign up</a>
                 @else
                     <div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
                         <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="menu"
-                                class="flex h-10 items-center gap-2 rounded-full border border-zinc-300 pr-1 pl-3 transition hover:shadow-md">
+                                class="flex h-10 items-center gap-2 rounded-full border border-current/25 pr-1 pl-3 transition hover:border-current/60">
                             <x-heroicon-m-bars-3 class="size-5" aria-hidden="true" />
-                            <span class="flex size-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                            <span class="flex size-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-night">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                             <span class="sr-only">Account menu</span>
                         </button>
                         <div x-cloak x-show="open" x-on:click.outside="open = false" x-transition.opacity.duration.150ms role="menu"
-                             class="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-zinc-200 bg-white py-2 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
+                             class="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-zinc-200 bg-white py-2 text-ink shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
                             <p class="px-4 pt-1 pb-2 text-sm text-zinc-500">{{ auth()->user()->name }}</p>
                             <a href="{{ route('bookings.index') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Bookings</a>
                             <a href="{{ route('vehicles') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Your cars</a>
@@ -66,32 +70,36 @@
         {{ $slot }}
     </main>
 
-    <footer class="mt-16 border-t border-zinc-200 bg-zinc-50">
-        <div class="container-page grid gap-8 py-12 text-sm sm:grid-cols-3">
+    <footer class="mt-16 bg-night text-zinc-400">
+        <div class="container-page grid gap-10 py-16 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
-                <p class="font-semibold">Customers</p>
-                <ul class="mt-3 space-y-2.5 text-zinc-600">
-                    <li><a href="{{ route('home') }}" class="hover:underline">Find a detailer</a></li>
-                    <li><a href="{{ route('home') }}#how-it-works" class="hover:underline">How it works</a></li>
-                    <li><a href="{{ route('home') }}#questions" class="hover:underline">Questions</a></li>
+                <a href="{{ route('home') }}" class="display text-3xl text-white">ESIAYI</a>
+                <p class="mt-3 max-w-xs">Book vetted, insured car detailers near you. At your door or their unit.</p>
+            </div>
+            <div>
+                <p class="font-semibold text-white">Customers</p>
+                <ul class="mt-4 space-y-3">
+                    <li><a href="{{ route('home') }}" class="hover:text-white">Find a detailer</a></li>
+                    <li><a href="{{ route('home') }}#how-it-works" class="hover:text-white">How it works</a></li>
+                    <li><a href="{{ route('home') }}#questions" class="hover:text-white">Questions</a></li>
                 </ul>
             </div>
             <div>
-                <p class="font-semibold">Detailers</p>
-                <ul class="mt-3 space-y-2.5 text-zinc-600">
-                    <li><a href="{{ url('/partner/register') }}" class="hover:underline">List your business</a></li>
-                    <li><a href="{{ url('/partner/login') }}" class="hover:underline">Detailer sign in</a></li>
+                <p class="font-semibold text-white">Detailers</p>
+                <ul class="mt-4 space-y-3">
+                    <li><a href="{{ url('/partner/register') }}" class="hover:text-white">List your business</a></li>
+                    <li><a href="{{ url('/partner/login') }}" class="hover:text-white">Detailer sign in</a></li>
                 </ul>
             </div>
             <div>
-                <p class="font-semibold">ESIAYI</p>
-                <ul class="mt-3 space-y-2.5 text-zinc-600">
+                <p class="font-semibold text-white">ESIAYI</p>
+                <ul class="mt-4 space-y-3">
                     <li>London, United Kingdom</li>
-                    <li><a href="mailto:{{ config('mail.from.address') }}" class="hover:underline">{{ config('mail.from.address') }}</a></li>
+                    <li><a href="mailto:{{ config('mail.from.address') }}" class="hover:text-white">{{ config('mail.from.address') }}</a></li>
                 </ul>
             </div>
         </div>
-        <div class="container-page"><p class="border-t border-zinc-200 py-6 text-sm text-zinc-500">© {{ date('Y') }} ESIAYI Ltd</p></div>
+        <div class="container-page"><p class="border-t border-white/10 py-6 text-xs">© {{ date('Y') }} ESIAYI Ltd</p></div>
     </footer>
 
     <x-toast />

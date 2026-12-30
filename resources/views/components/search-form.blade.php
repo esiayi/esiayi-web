@@ -1,6 +1,6 @@
 @props(['categories', 'postcode' => '', 'selected' => null, 'size' => 'lg'])
 <form method="GET" action="{{ route('search') }}" role="search"
-      class="{{ $size === 'lg' ? 'rounded-2xl p-2 shadow-[0_6px_24px_rgba(0,0,0,0.08)] sm:rounded-full' : 'rounded-2xl p-2 sm:rounded-full sm:p-1' }} flex w-full flex-col gap-2 border border-zinc-200 bg-white sm:flex-row sm:items-center sm:gap-0">
+      class="{{ $size === 'lg' ? 'rounded-2xl p-2 shadow-[0_6px_24px_rgba(0,0,0,0.08)] sm:rounded-full' : 'rounded-2xl p-2 sm:rounded-full sm:p-1' }} flex w-full flex-col gap-2 border border-zinc-200 bg-white text-ink sm:flex-row sm:items-center sm:gap-0">
     <label class="flex flex-1 flex-col px-4 {{ $size === 'lg' ? 'py-2' : 'py-1' }} sm:border-r sm:border-zinc-200">
         <span class="text-xs font-semibold">Where</span>
         <input name="postcode" value="{{ $postcode }}" placeholder="Your postcode" required autocomplete="postal-code"

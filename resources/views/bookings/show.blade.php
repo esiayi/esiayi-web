@@ -18,9 +18,14 @@
                 ['Done', $booking->completed_at],
             ]);
         @endphp
-        <p class="text-sm text-zinc-500">Booking {{ $booking->reference }}</p>
-        <h1 class="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{{ Format::local($booking->starts_at)->format('l j F') }}</h1>
-        <p class="mt-1 text-lg text-zinc-600">{{ Format::local($booking->starts_at)->format('H:i') }} to {{ Format::local($booking->ends_at)->format('H:i') }}</p>
+        <div class="on-dark -mx-5 overflow-hidden rounded-none bg-night px-5 py-8 text-white sm:mx-0 sm:rounded-3xl sm:px-8 sm:py-10 relative">
+            <div class="pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_right,transparent,black_60%)]"><x-paint state="after" id="booking-band" :seed="$booking->id * 5" :beads="40" /></div>
+            <div class="relative">
+                <p class="eyebrow">Booking {{ $booking->reference }}</p>
+                <h1 class="display mt-2 text-4xl sm:text-5xl">{{ Format::local($booking->starts_at)->format('l j F') }}</h1>
+                <p class="mt-1 text-lg text-zinc-300">{{ Format::local($booking->starts_at)->format('H:i') }} to {{ Format::local($booking->ends_at)->format('H:i') }} · {{ $booking->business->name }}</p>
+            </div>
+        </div>
 
         @if ($booking->isHeld())
             <div class="card mt-8 p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
@@ -36,7 +41,7 @@
             <ol class="mt-8 grid gap-2" style="grid-template-columns: repeat({{ count($steps) }}, minmax(0, 1fr));" aria-label="Progress">
                 @foreach ($steps as [$label, $at])
                     <li>
-                        <div class="h-1 rounded-full {{ $at ? 'bg-ink' : 'bg-zinc-200' }}"></div>
+                        <div class="h-1.5 rounded-full {{ $at ? 'bg-brand' : 'bg-zinc-200' }}"></div>
                         <p class="mt-2 text-sm font-semibold {{ $at ? '' : 'text-zinc-400' }}">{{ $label }}</p>
                         <p class="text-xs text-zinc-500">{{ $at ? Format::local($at)->format('D j M, H:i') : '' }}</p>
                     </li>

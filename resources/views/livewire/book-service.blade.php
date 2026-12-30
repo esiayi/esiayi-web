@@ -7,13 +7,17 @@
     $reviews = $this->business->reviews()->visible();
     $reviewCount = (clone $reviews)->count();
 @endphp
-<div class="container-page pt-8 pb-32 lg:pb-16">
-    <a href="{{ route('detailers.show', $this->business) }}" class="inline-flex items-center gap-1 text-sm font-semibold hover:underline">
-        <x-heroicon-m-chevron-left class="size-4" aria-hidden="true" /> {{ $this->business->name }}
-    </a>
-    <h1 class="mt-3 text-3xl font-semibold tracking-tight">Book {{ $this->service->name }}</h1>
-
-    <div class="mt-10 grid gap-12 lg:grid-cols-[1fr_380px]">
+<div>
+<x-hero-band :seed="$this->business->id * 7 + 3" :tint="['blue', 'graphite', 'pearl'][$this->business->id % 3]">
+    <div class="container-page py-8 sm:py-10">
+        <a href="{{ route('detailers.show', $this->business) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-zinc-300 hover:text-white">
+            <x-heroicon-m-chevron-left class="size-4" aria-hidden="true" /> {{ $this->business->name }}
+        </a>
+        <h1 class="display mt-3 text-4xl sm:text-5xl">Book {{ $this->service->name }}</h1>
+    </div>
+</x-hero-band>
+<div class="container-page pt-10 pb-32 lg:pb-16">
+    <div class="grid gap-12 lg:grid-cols-[1fr_380px]">
         <form wire:submit="hold">
             <x-step n="1" title="Your car" :done="(bool) $this->vehicle && ! $addingVehicle">
                 @if ($this->vehicles->isNotEmpty() && ! $addingVehicle)
@@ -231,4 +235,5 @@
             <button type="button" wire:click="hold" wire:loading.attr="disabled" wire:target="hold" class="btn btn-primary h-12" @disabled(! $startsAt)>Hold this time</button>
         </div>
     </div>
+</div>
 </div>

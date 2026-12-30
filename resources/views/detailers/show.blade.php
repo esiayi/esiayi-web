@@ -1,41 +1,49 @@
 @php use App\Support\Format; use App\Domain\Catalogue\Enums\SizeClass; $area = Str::before($business->base_postcode, ' '); @endphp
 <x-layouts::app :title="$business->name" :description="Str::limit($business->about ?? $business->name.', car detailing in '.$area.' on ESIAYI.', 155)">
-    <div class="container-page pt-8">
+    <x-hero-band :seed="$business->id * 7 + 3" :tint="['blue', 'graphite', 'pearl'][$business->id % 3]">
         @if ($business->cover_photo_path)
-            <div class="mb-8 aspect-[3/1] overflow-hidden rounded-3xl bg-zinc-100 max-sm:aspect-[16/9]">
-                <img src="{{ Storage::disk(config('filesystems.media_disk'))->url($business->cover_photo_path) }}" alt="" class="size-full object-cover">
-            </div>
+            <img src="{{ Storage::disk(config('filesystems.media_disk'))->url($business->cover_photo_path) }}" alt="" class="absolute inset-0 size-full object-cover opacity-45">
+            <div class="absolute inset-0 bg-gradient-to-r from-night via-night/80 to-night/30"></div>
         @endif
-
-        <div class="grid gap-12 lg:grid-cols-[1fr_340px]">
-            <div>
-                <div class="flex items-center gap-5">
-                    @unless ($business->cover_photo_path)
-                        <x-monogram :business="$business" class="size-16 text-xl sm:size-20 sm:text-2xl" />
-                    @endunless
-                    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{{ $business->name }}</h1>
+        <div class="relative container-page pt-10 pb-14 lg:pt-14 lg:pb-28">
+            @if (session('search.postcode'))
+                <a href="{{ route('search', ['postcode' => session('search.postcode')]) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-zinc-300 hover:text-white"><x-heroicon-m-chevron-left class="size-4" aria-hidden="true" /> Detailers near {{ session('search.postcode') }}</a>
+            @endif
+            <div class="mt-6 flex items-center gap-5 lg:max-w-[calc(100%-400px)]">
+                <x-monogram :business="$business" class="size-16 bg-white text-xl text-ink sm:size-20 sm:text-2xl" />
+                <div>
+                    <h1 class="display text-4xl sm:text-6xl">{{ $business->name }}</h1>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-zinc-300">
+                        @if ($reviewCount)
+                            <span class="flex items-center gap-1 font-semibold text-white"><x-heroicon-s-star class="size-4 text-brand" aria-hidden="true" /> {{ number_format($rating, 1) }} <span class="font-normal text-zinc-400">({{ $reviewCount }})</span></span>
+                        @else
+                            <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white">New on ESIAYI</span>
+                        @endif
+                        <span class="text-zinc-500" aria-hidden="true">·</span>
+                        <span>
+                            @if ($business->service_mode->coversMobile()) Comes to you within {{ Format::miles($business->coverage_miles) }} of {{ $area }} @endif
+                            @if ($business->service_mode->coversMobile() && $business->service_mode->coversUnit()) · @endif
+                            @if ($business->service_mode->coversUnit()) Unit in {{ $area }}{{ $distance !== null ? ', '.Format::miles($distance).' from you' : '' }} @endif
+                        </span>
+                    </div>
                 </div>
-                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
-                    <x-stars :rating="$rating" :count="$reviewCount" size="lg" />
-                    <span class="text-zinc-300" aria-hidden="true">·</span>
-                    <span class="text-zinc-600">
-                        @if ($business->service_mode->coversMobile()) Comes to you within {{ Format::miles($business->coverage_miles) }} of {{ $area }} @endif
-                        @if ($business->service_mode->coversMobile() && $business->service_mode->coversUnit()) · @endif
-                        @if ($business->service_mode->coversUnit()) Unit in {{ $area }}{{ $distance !== null ? ', '.Format::miles($distance).' from you' : '' }} @endif
-                    </span>
-                </div>
+            </div>
+            <ul class="mt-8 flex flex-wrap gap-2 lg:max-w-[calc(100%-400px)]">
+                <li class="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm backdrop-blur"><x-heroicon-m-shield-check class="size-4 text-brand" aria-hidden="true" /> Insured, checked by us</li>
+                <li class="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm backdrop-blur"><x-heroicon-m-check-badge class="size-4 text-brand" aria-hidden="true" /> Approved since {{ $business->approved_at?->format('M Y') }}</li>
+                <li class="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm backdrop-blur"><x-heroicon-m-camera class="size-4 text-brand" aria-hidden="true" /> Before and after photos</li>
+            </ul>
+        </div>
+    </x-hero-band>
 
-                <ul class="mt-6 grid gap-4 border-y border-zinc-200 py-6 sm:grid-cols-3">
-                    <li class="flex gap-3"><x-heroicon-o-shield-check class="size-6 shrink-0" aria-hidden="true" /><span class="text-sm"><span class="block font-semibold">Insured</span><span class="text-zinc-600">Public liability, checked by us</span></span></li>
-                    <li class="flex gap-3"><x-heroicon-o-check-badge class="size-6 shrink-0" aria-hidden="true" /><span class="text-sm"><span class="block font-semibold">Approved by ESIAYI</span><span class="text-zinc-600">Since {{ $business->approved_at?->format('F Y') }}</span></span></li>
-                    <li class="flex gap-3"><x-heroicon-o-camera class="size-6 shrink-0" aria-hidden="true" /><span class="text-sm"><span class="block font-semibold">Photos of every job</span><span class="text-zinc-600">Before and after, sent to you</span></span></li>
-                </ul>
-
+    <div class="container-page">
+        <div class="grid gap-12 lg:grid-cols-[1fr_360px]">
+            <div class="pt-10">
                 @if ($business->about)
                     <p class="mt-6 max-w-2xl text-[17px] leading-relaxed whitespace-pre-line text-zinc-700">{{ $business->about }}</p>
                 @endif
 
-                <h2 class="mt-12 text-2xl font-semibold tracking-tight">Services</h2>
+                <h2 class="display mt-12 text-4xl">Services</h2>
                 @if ($size)
                     <p class="mt-1 text-zinc-600">Prices for your {{ Str::lower($size->label()) }} car are shown first.</p>
                 @endif
@@ -85,8 +93,8 @@
                 </ul>
 
                 <section class="mt-14" aria-labelledby="reviews">
-                    <h2 id="reviews" class="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-                        @if ($reviewCount)<x-heroicon-s-star class="size-6" aria-hidden="true" /> {{ number_format($rating, 1) }} · {{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}@else Reviews @endif
+                    <h2 id="reviews" class="display flex items-center gap-2 text-4xl">
+                        @if ($reviewCount)<x-heroicon-s-star class="size-7 text-brand" aria-hidden="true" /> {{ number_format($rating, 1) }} · {{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}@else Reviews @endif
                     </h2>
                     <p class="mt-1 text-sm text-zinc-500">Only customers who booked and paid through ESIAYI can leave one.</p>
                     @if ($reviewCount)
@@ -124,8 +132,8 @@
                 </section>
             </div>
 
-            <aside class="lg:sticky lg:top-24 lg:self-start">
-                <div class="card p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
+            <aside class="lg:sticky lg:top-24 lg:-mt-48 lg:self-start">
+                <div class="card p-6 shadow-[0_24px_60px_rgba(10,12,16,0.18)]">
                     @php
                         $prices = $business->services->flatMap->prices;
                         $forYou = $size ? $prices->where('size_class', $size) : collect();
