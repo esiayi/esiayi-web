@@ -3,10 +3,12 @@
 namespace App\Domain\Accounts\Models;
 
 use App\Domain\Accounts\Enums\BusinessStatus;
+use App\Domain\Accounts\Enums\DocumentType;
 use App\Domain\Accounts\Enums\MemberRole;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Jobs\LocateBusinessPostcode;
 use App\Domain\Accounts\Support\Readiness;
+use App\Domain\Bookings\Models\Booking;
 use App\Domain\Catalogue\Models\AddOn;
 use App\Domain\Catalogue\Models\Service;
 use App\Domain\Scheduling\Models\Station;
@@ -14,6 +16,7 @@ use App\Domain\Scheduling\Models\TimeOff;
 use App\Models\User;
 use Database\Factories\Accounts\DetailerBusinessFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,15 +25,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'name', 'slug', 'phone', 'about', 'status', 'service_mode', 'base_postcode', 'coverage_km',
+    'name', 'slug', 'phone', 'about', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
     'latitude', 'longitude', 'payouts_enabled', 'approved_at', 'approved_by', 'status_reason',
 ])]
 class DetailerBusiness extends Model
 {
     /** @use HasFactory<DetailerBusinessFactory> */
     use HasFactory;
-
-    public const POSTCODE_PATTERN = '/^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/i';
 
     protected $attributes = [
         'status' => 'pending',
@@ -50,7 +51,7 @@ class DetailerBusiness extends Model
         return [
             'status' => BusinessStatus::class,
             'service_mode' => ServiceMode::class,
-            'coverage_km' => 'integer',
+            'coverage_miles' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
             'payouts_enabled' => 'boolean',
@@ -114,6 +115,12 @@ class DetailerBusiness extends Model
         return $this->hasMany(TimeOff::class);
     }
 
+    /** @return HasMany<Booking, $this> */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
     public function addMember(User $user, MemberRole $role): void
     {
         $this->members()->attach($user, ['role' => $role->value]);
@@ -130,12 +137,19 @@ class DetailerBusiness extends Model
         return $this->readiness()->isComplete();
     }
 
-    /** "n19gu" or "N1 9GU " becomes "N1 9GU". */
-    public static function normalisePostcode(string $postcode): string
+    /** The same rules as isBookable(), as a query, for search. */
+    public function scopeBookable(Builder $query): void
     {
-        $compact = strtoupper(preg_replace('/\s+/', '', $postcode));
-
-        return substr($compact, 0, -3).' '.substr($compact, -3);
+        $query->where('status', BusinessStatus::Approved)
+            ->where('payouts_enabled', true)
+            ->whereNotNull('latitude')
+            ->where(fn (Builder $q) => $q->where('service_mode', ServiceMode::Unit)->orWhereNotNull('coverage_miles'))
+            ->where(fn (Builder $q) => $q->where('service_mode', ServiceMode::Mobile)->orWhere(fn (Builder $q) => $q->whereNotNull('unit_address')->where('unit_address', '!=', '')))
+            ->whereHas('documents', fn (Builder $q) => $q
+                ->where('type', DocumentType::PublicLiabilityInsurance)
+                ->where(fn (Builder $q) => $q->whereNull('expires_at')->orWhere('expires_at', '>=', today())))
+            ->whereHas('services', fn (Builder $q) => $q->where('is_active', true)->has('prices'))
+            ->whereHas('stations', fn (Builder $q) => $q->where('is_active', true)->has('openingHours'));
     }
 
     public static function uniqueSlug(string $name): string

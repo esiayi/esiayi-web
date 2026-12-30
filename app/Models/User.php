@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Domain\Accounts\Enums\UserRole;
 use App\Domain\Accounts\Models\BusinessMember;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Bookings\Models\Booking;
+use App\Domain\Vehicles\Models\Vehicle;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -19,6 +21,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -50,6 +53,18 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             ->using(BusinessMember::class)
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    /** @return HasMany<Vehicle, $this> */
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class);
+    }
+
+    /** @return HasMany<Booking, $this> */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'customer_id');
     }
 
     public function isStaff(): bool

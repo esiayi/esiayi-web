@@ -16,12 +16,12 @@ it('tidies the postcode and looks it up again when it changes', function () {
     $business = actingAsDetailer(['service_mode' => ServiceMode::Mobile]);
 
     Livewire::test(EditBusinessProfile::class)
-        ->fillForm(['name' => $business->name, 'base_postcode' => 'e16an', 'coverage_km' => 10])
+        ->fillForm(['name' => $business->name, 'base_postcode' => 'e16an', 'coverage_miles' => 10])
         ->call('save')
         ->assertHasNoFormErrors();
 
     expect($business->refresh()->base_postcode)->toBe('E1 6AN')
-        ->and($business->coverage_km)->toBe(10);
+        ->and($business->coverage_miles)->toBe(10);
     Queue::assertPushed(LocateBusinessPostcode::class, fn ($job) => $job->business->is($business));
 });
 
@@ -29,9 +29,9 @@ it('asks mobile detailers how far they travel', function () {
     actingAsDetailer(['service_mode' => ServiceMode::Mobile]);
 
     Livewire::test(EditBusinessProfile::class)
-        ->fillForm(['coverage_km' => null])
+        ->fillForm(['coverage_miles' => null])
         ->call('save')
-        ->assertHasFormErrors(['coverage_km' => 'required']);
+        ->assertHasFormErrors(['coverage_miles' => 'required']);
 });
 
 it('stores the coordinates postcodes.io returns', function () {

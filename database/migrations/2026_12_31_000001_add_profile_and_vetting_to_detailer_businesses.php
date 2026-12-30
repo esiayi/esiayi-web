@@ -11,8 +11,9 @@ return new class extends Migration
         Schema::table('detailer_businesses', function (Blueprint $table) {
             $table->string('phone')->nullable()->after('slug');
             $table->text('about')->nullable()->after('phone');
-            $table->unsignedSmallInteger('coverage_km')->nullable()->after('base_postcode');
-            $table->decimal('latitude', 9, 6)->nullable()->after('coverage_km');
+            $table->unsignedSmallInteger('coverage_miles')->nullable()->after('base_postcode');
+            $table->string('unit_address')->nullable()->after('coverage_miles');
+            $table->decimal('latitude', 9, 6)->nullable()->after('coverage_miles');
             $table->decimal('longitude', 9, 6)->nullable()->after('latitude');
             $table->boolean('payouts_enabled')->default(false)->after('longitude');
             $table->foreignId('approved_by')->nullable()->after('approved_at')->constrained('users')->nullOnDelete();
@@ -44,7 +45,7 @@ return new class extends Migration
         Schema::dropIfExists('business_documents');
         Schema::table('detailer_businesses', function (Blueprint $table) {
             $table->dropConstrainedForeignId('approved_by');
-            $table->dropColumn(['phone', 'about', 'coverage_km', 'latitude', 'longitude', 'payouts_enabled', 'status_reason']);
+            $table->dropColumn(['phone', 'about', 'coverage_miles', 'unit_address', 'latitude', 'longitude', 'payouts_enabled', 'status_reason']);
         });
     }
 };

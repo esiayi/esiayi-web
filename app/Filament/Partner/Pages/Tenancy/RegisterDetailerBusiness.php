@@ -5,6 +5,7 @@ namespace App\Filament\Partner\Pages\Tenancy;
 use App\Domain\Accounts\Enums\MemberRole;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Support\Postcodes;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\RegisterTenant;
@@ -34,9 +35,9 @@ class RegisterDetailerBusiness extends RegisterTenant
                 ->label('Base postcode')
                 ->helperText('Your unit, or where you start your day if you only work at customers\' addresses.')
                 ->required()
-                ->regex(DetailerBusiness::POSTCODE_PATTERN)
+                ->regex(Postcodes::PATTERN)
                 ->validationMessages(['regex' => 'Enter a UK postcode, like SW1A 1AA.'])
-                ->dehydrateStateUsing(fn (string $state) => DetailerBusiness::normalisePostcode($state)),
+                ->dehydrateStateUsing(fn (string $state) => Postcodes::normalise($state)),
         ]);
     }
 

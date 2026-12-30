@@ -37,10 +37,13 @@ class DetailerBusinessInfolist
                             ->formatStateUsing(fn (ServiceMode $state) => $state->label()),
                         TextEntry::make('base_postcode')
                             ->label('Base postcode'),
-                        TextEntry::make('coverage_km')
+                        TextEntry::make('coverage_miles')
                             ->label('Travels')
-                            ->suffix(' km')
+                            ->suffix(' miles')
                             ->placeholder('Not set'),
+                        TextEntry::make('unit_address')
+                            ->label('Unit')
+                            ->visible(fn (DetailerBusiness $record) => $record->service_mode->coversUnit()),
                         TextEntry::make('phone')
                             ->placeholder('Not given'),
                         TextEntry::make('about')

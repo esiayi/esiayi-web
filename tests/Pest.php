@@ -1,8 +1,13 @@
 <?php
 
+use App\Domain\Accounts\Enums\DocumentType;
+use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Jobs\LocateBusinessPostcode;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Catalogue\Models\ServiceCategory;
+use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -42,4 +47,58 @@ function actingAsStaff(): User
     Filament::bootCurrentPanel();
 
     return $staff;
+}
+
+/**
+ * A business customers can book: insured, approved, payouts on, based at Westminster (51.501, -0.1416) and travelling 10 miles.
+ * One van, open every day 09:00 to 17:00 with 30 minutes' travel between jobs, and a Full valet priced for small and medium cars.
+ */
+function bookableBusiness(array $overrides = [], ServiceMode $serviceMode = ServiceMode::Mobile): DetailerBusiness
+{
+    $business = DetailerBusiness::factory()->approved()->create([
+        'service_mode' => ServiceMode::Mobile,
+        'coverage_miles' => 10,
+        'latitude' => 51.501009,
+        'longitude' => -0.141588,
+        'payouts_enabled' => true,
+        ...$overrides,
+    ]);
+    $business->documents()->create(['type' => DocumentType::PublicLiabilityInsurance, 'path' => 'x.pdf', 'original_name' => 'x.pdf', 'expires_at' => now()->addYear()]);
+
+    $category = ServiceCategory::firstOrCreate(['slug' => 'full-valet'], ['name' => 'Full valet']);
+    $service = $business->services()->create(['service_category_id' => $category->id, 'name' => 'Full valet', 'mode' => $serviceMode]);
+    $service->prices()->createMany([
+        ['size_class' => 'small', 'price_pence' => 6000, 'duration_min' => 120],
+        ['size_class' => 'medium', 'price_pence' => 7000, 'duration_min' => 150],
+    ]);
+    $addOn = $business->addOns()->create(['name' => 'Pet hair', 'price_pence' => 1500, 'duration_min' => 30]);
+    $service->addOns()->attach($addOn);
+
+    if ($business->service_mode->coversMobile()) {
+        addStation($business, 'van', 'Van 1', 30);
+    }
+    if ($business->service_mode->coversUnit()) {
+        addStation($business, 'bay', 'Bay A', 0);
+    }
+
+    return $business->refresh();
+}
+
+function addStation(DetailerBusiness $business, string $kind, string $name, int $bufferMin = 0, string $opens = '09:00', string $closes = '17:00')
+{
+    $station = $business->stations()->create(['name' => $name, 'kind' => $kind, 'travel_buffer_min' => $bufferMin]);
+    $station->openingHours()->create(['days' => [1, 2, 3, 4, 5, 6, 7], 'opens_at' => $opens, 'closes_at' => $closes]);
+
+    return $station;
+}
+
+function carFor(User $customer, string $size = 'small', string $registration = 'AB12CDE'): Vehicle
+{
+    return $customer->vehicles()->create(['registration' => $registration, 'make' => 'FORD', 'colour' => 'SILVER', 'year' => 2019, 'size_class' => $size]);
+}
+
+/** Freezes time at a London wall-clock time. */
+function atLondonTime(string $datetime): void
+{
+    test()->travelTo(CarbonImmutable::parse($datetime, 'Europe/London'));
 }

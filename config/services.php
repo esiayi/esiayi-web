@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'dvla' => [
+        'key' => env('DVLA_API_KEY'),
+        'url' => env('DVLA_URL', 'https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles'),
+    ],
+
 ];

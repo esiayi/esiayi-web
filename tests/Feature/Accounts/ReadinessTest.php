@@ -8,7 +8,7 @@ use App\Domain\Catalogue\Models\ServiceCategory;
 function fullySetUp(array $overrides = []): DetailerBusiness
 {
     $business = DetailerBusiness::factory()->approved()->create([
-        'service_mode' => ServiceMode::Mobile, 'coverage_km' => 10, 'latitude' => 51.5, 'longitude' => -0.1, ...$overrides,
+        'service_mode' => ServiceMode::Mobile, 'coverage_miles' => 10, 'latitude' => 51.5, 'longitude' => -0.1, ...$overrides,
     ]);
     $business->documents()->create(['type' => DocumentType::PublicLiabilityInsurance, 'path' => 'x.pdf', 'original_name' => 'x.pdf', 'expires_at' => now()->addYear()]);
     $category = ServiceCategory::firstOrCreate(['slug' => 'wash'], ['name' => 'Wash']);
@@ -45,7 +45,8 @@ it('does not count expired insurance', function () {
     expect($business->refresh()->readiness()->done('insurance'))->toBeFalse();
 });
 
-it('needs a travel distance only for mobile work', function () {
-    expect(fullySetUp(['service_mode' => ServiceMode::Unit, 'coverage_km' => null])->readiness()->done('profile'))->toBeTrue()
-        ->and(fullySetUp(['coverage_km' => null])->readiness()->done('profile'))->toBeFalse();
+it('needs a travel distance for mobile work and an address for a unit', function () {
+    expect(fullySetUp(['service_mode' => ServiceMode::Unit, 'coverage_miles' => null, 'unit_address' => '1 Unit Road'])->readiness()->done('profile'))->toBeTrue()
+        ->and(fullySetUp(['service_mode' => ServiceMode::Unit, 'unit_address' => null])->readiness()->done('profile'))->toBeFalse()
+        ->and(fullySetUp(['coverage_miles' => null])->readiness()->done('profile'))->toBeFalse();
 });
