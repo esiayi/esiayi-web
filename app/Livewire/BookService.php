@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Domain\Accounts\Enums\ServiceMode;
+use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Bookings\Actions\HoldSlot;
+use App\Domain\Bookings\Exceptions\BookingNotAllowed;
+use App\Domain\Bookings\Exceptions\SlotTaken;
+use App\Domain\Bookings\Support\Availability;
+use App\Domain\Bookings\Support\Quote;
+use App\Domain\Catalogue\Models\Service;
+use App\Domain\Vehicles\Models\Vehicle;
+use App\Livewire\Forms\VehicleForm;
+use App\Support\Postcodes;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class BookService extends Component
+{
+    private const DAYS_SHOWN = 14;
+
+    #[Locked]
+    public int $businessId;
+
+    #[Locked]
+    public int $serviceId;
+
+    public ?int $vehicleId = null;
+
+    public string $mode = '';
+
+    /** @var list<int> */
+    public array $addOnIds = [];
+
+    public int $week = 0;
+
+    public string $date = '';
+
+    public string $startsAt = '';
+
+    public string $addressLine1 = '';
+
+    public string $addressLine2 = '';
+
+    public string $town = '';
+
+    public string $postcode = '';
+
+    public string $notes = '';
+
+    public bool $addingVehicle = false;
+
+    public VehicleForm $vehicleForm;
+
+    public function mount(DetailerBusiness $business, Service $service): void
+    {
+        abort_unless($service->is_active && $business->isBookable(), 404);
+
+        $this->businessId = $business->id;
+        $this->serviceId = $service->id;
+
+        $modes = $this->modes();
+        $this->mode = count($modes) === 1 ? $modes[0]->value : '';
+        $this->vehicleId = auth()->user()->vehicles()->latest('id')->value('id');
+        $this->addingVehicle = $this->vehicleId === null;
+        $this->postcode = session('search.postcode', '');
+    }
+
+    public function render()
+    {
+        return view('livewire.book-service')->title('Book '.$this->service->name);
+    }
+
+    #[Computed]
+    public function business(): DetailerBusiness
+    {
+        return DetailerBusiness::findOrFail($this->businessId);
+    }
+
+    #[Computed]
+    public function service(): Service
+    {
+        return Service::with(['prices', 'addOns' => fn ($q) => $q->where('add_ons.is_active', true)->orderBy('add_ons.name')])->findOrFail($this->serviceId);
+    }
+
+    /** @return Collection<int, Vehicle> */
+    #[Computed]
+    public function vehicles(): Collection
+    {
+        return auth()->user()->vehicles()->orderByDesc('id')->get();
+    }
+
+    #[Computed]
+    public function vehicle(): ?Vehicle
+    {
+        return $this->vehicles->firstWhere('id', $this->vehicleId);
+    }
+
+    /** @return list<ServiceMode> */
+    public function modes(): array
+    {
+        return array_values(array_filter(
+            [ServiceMode::Mobile, ServiceMode::Unit],
+            fn (ServiceMode $m) => $this->service->mode->allows($m) && $this->business->service_mode->allows($m),
+        ));
+    }
+
+    #[Computed]
+    public function quote(): ?Quote
+    {
+        if (! $this->vehicle) {
+            return null;
+        }
+
+        try {
+            return Quote::make($this->service, $this->vehicle->size_class, $this->addOnIds);
+        } catch (BookingNotAllowed) {
+            return null;
+        }
+    }
+
+    /** @return array<string, array<string, list<int>>> local date => starts, for the week shown */
+    #[Computed]
+    public function days(): array
+    {
+        $mode = ServiceMode::tryFrom($this->mode);
+
+        if (! $this->quote || ! $mode) {
+            return [];
+        }
+
+        $first = CarbonImmutable::now(config('app.display_timezone'))->startOfDay()->addDays($this->week * self::DAYS_SHOWN);
+
+        return Availability::for($this->business, $mode)->between($first->toDateString(), $first->addDays(self::DAYS_SHOWN - 1)->toDateString(), $this->quote->durationMin());
+    }
+
+    /** @return array<string, list<string>> "Morning" => UTC ISO starts */
+    #[Computed]
+    public function times(): array
+    {
+        $starts = array_keys($this->days[$this->date] ?? []);
+
+        return collect($starts)->groupBy(function (string $iso) {
+            $hour = CarbonImmutable::parse($iso)->setTimezone(config('app.display_timezone'))->hour;
+
+            return $hour < 12 ? 'Morning' : ($hour < 17 ? 'Afternoon' : 'Evening');
+        })->map->all()->all();
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['vehicleId', 'mode', 'week'], true) || str_starts_with($property, 'addOnIds')) {
+            $this->startsAt = '';
+            if ($property !== 'week' && isset($this->days[$this->date]) === false) {
+                $this->date = '';
+            }
+        }
+
+        if ($property === 'date') {
+            $this->startsAt = '';
+        }
+
+        if ($property === 'week') {
+            $this->date = '';
+        }
+    }
+
+    public function lookUpRegistration(): void
+    {
+        $this->vehicleForm->lookUp();
+    }
+
+    public function saveVehicle(): void
+    {
+        $vehicle = $this->vehicleForm->store(auth()->user());
+        unset($this->vehicles, $this->vehicle, $this->quote, $this->days, $this->times);
+        $this->vehicleId = $vehicle->id;
+        $this->addingVehicle = false;
+        $this->startsAt = '';
+    }
+
+    public function hold(HoldSlot $holdSlot)
+    {
+        $mobile = $this->mode === ServiceMode::Mobile->value;
+
+        $this->validate([
+            'vehicleId' => ['required'],
+            'mode' => ['required'],
+            'startsAt' => ['required', 'date'],
+            'addressLine1' => [$mobile ? 'required' : 'nullable', 'string', 'max:120'],
+            'addressLine2' => ['nullable', 'string', 'max:120'],
+            'town' => ['nullable', 'string', 'max:60'],
+            'postcode' => [$mobile ? 'required' : 'nullable', 'regex:'.Postcodes::PATTERN],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ], [
+            'vehicleId.required' => 'Choose a car.',
+            'mode.required' => 'Choose where the job happens.',
+            'startsAt.required' => 'Pick a time.',
+            'addressLine1.required' => 'Add the address where the car will be.',
+            'postcode.required' => 'Add the postcode.',
+            'postcode.regex' => 'Enter a UK postcode, like SW1A 1AA.',
+        ]);
+
+        $key = 'hold:'.auth()->id();
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $this->addError('hold', 'Too many tries. Wait a few minutes and try again.');
+
+            return null;
+        }
+        RateLimiter::hit($key, 600);
+
+        try {
+            $booking = $holdSlot(
+                customer: auth()->user(),
+                service: $this->service,
+                vehicle: auth()->user()->vehicles()->findOrFail($this->vehicleId),
+                mode: ServiceMode::from($this->mode),
+                startsAt: CarbonImmutable::parse($this->startsAt),
+                addOnIds: $this->addOnIds,
+                address: ['address_line_1' => $this->addressLine1, 'address_line_2' => $this->addressLine2, 'town' => $this->town, 'postcode' => $this->postcode],
+                notes: $this->notes,
+            );
+        } catch (SlotTaken $e) {
+            $this->startsAt = '';
+            unset($this->days, $this->times);
+            $this->addError('startsAt', $e->getMessage());
+
+            return null;
+        } catch (BookingNotAllowed $e) {
+            $this->addError('hold', $e->getMessage());
+
+            return null;
+        }
+
+        return $this->redirectRoute('bookings.show', $booking);
+    }
+}

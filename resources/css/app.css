@@ -6,4 +6,30 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-brand: #0ba3fa;
+    --color-brand-ink: #0369a1;
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .btn-primary {
+        @apply bg-zinc-900 text-white hover:bg-zinc-700;
+    }
+    .btn-secondary {
+        @apply border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50;
+    }
+    .input {
+        @apply block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none;
+    }
+    .label {
+        @apply mb-1.5 block text-sm font-medium text-zinc-900;
+    }
+    .card {
+        @apply rounded-xl border border-zinc-200 bg-white;
+    }
+    .link {
+        @apply font-medium text-brand-ink underline-offset-2 hover:underline;
+    }
 }

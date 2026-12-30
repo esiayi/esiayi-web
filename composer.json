@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.3",
         "filament/filament": "*",
+        "laravel/fortify": "^1.45",
         "laravel/framework": "^13.17",
         "laravel/horizon": "*",
         "laravel/tinker": "^3.0",

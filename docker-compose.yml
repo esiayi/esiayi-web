@@ -26,6 +26,15 @@ services:
     <<: *app
     command: php artisan schedule:work
 
+  # Rebuilds the public site's CSS and JS into public/build whenever a view or asset changes.
+  assets:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: sh -c "npm install --no-audit --no-fund && npm run build -- --watch"
+
   db:
     image: postgres:17-alpine
     environment:
@@ -54,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  node_modules:
