@@ -20,6 +20,9 @@ return [
 
     'photos_disk' => env('PHOTOS_DISK', 'local'),
 
+    // Public images such as detailers' cover photos.
+    'media_disk' => env('MEDIA_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

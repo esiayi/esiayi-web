@@ -1,24 +1,34 @@
 @php use App\Support\Format; @endphp
 <x-layouts::app title="Your bookings">
-    <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 class="text-2xl font-semibold tracking-tight">Your bookings</h1>
+    <div class="container-page max-w-3xl py-10">
+        <h1 class="text-3xl font-semibold tracking-tight">Bookings</h1>
 
         @if ($upcoming->isEmpty() && $past->isEmpty())
-            <p class="mt-4 text-zinc-600">Nothing booked yet. <a href="{{ route('home') }}" class="link">Find a detailer</a></p>
+            <div class="py-16 text-center">
+                <x-heroicon-o-calendar-days class="mx-auto size-10 text-zinc-400" aria-hidden="true" />
+                <p class="mt-4 text-lg font-semibold">No bookings yet</p>
+                <p class="mt-1 text-zinc-600">When you book a detailer, it shows up here.</p>
+                <a href="{{ route('home') }}" class="btn btn-primary mt-6">Find a detailer</a>
+            </div>
         @endif
 
         @foreach (['Coming up' => $upcoming, 'Past' => $past] as $heading => $list)
             @if ($list->isNotEmpty())
-                <h2 class="mt-8 text-sm font-semibold uppercase tracking-wide text-zinc-500">{{ $heading }}</h2>
-                <ul class="mt-3 space-y-3">
+                <h2 class="mt-10 text-lg font-semibold">{{ $heading }}</h2>
+                <ul class="mt-4 divide-y divide-zinc-200 border-y border-zinc-200">
                     @foreach ($list as $booking)
+                        @php $local = Format::local($booking->starts_at); @endphp
                         <li>
-                            <a href="{{ route('bookings.show', $booking) }}" class="card flex items-center justify-between gap-4 p-4 hover:shadow-md">
-                                <div>
-                                    <p class="font-medium">{{ Format::when($booking->starts_at) }}</p>
-                                    <p class="text-sm text-zinc-600">{{ $booking->business->name }} · {{ $booking->vehicle_registration }}</p>
-                                </div>
-                                <span class="text-sm text-zinc-600">{{ $booking->status->customerLabel() }}</span>
+                            <a href="{{ route('bookings.show', $booking) }}" class="flex items-center gap-4 py-4 transition hover:bg-zinc-50 sm:-mx-3 sm:px-3">
+                                <span class="flex w-14 shrink-0 flex-col items-center rounded-xl border border-zinc-200 py-1.5">
+                                    <span class="text-[11px] font-semibold text-red-600 uppercase">{{ $local->format('M') }}</span>
+                                    <span class="text-xl leading-none font-semibold">{{ $local->format('j') }}</span>
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-semibold">{{ $booking->business->name }}</span>
+                                    <span class="block text-sm text-zinc-600">{{ $local->format('D, H:i') }} · {{ $booking->vehicle_registration }}</span>
+                                </span>
+                                <span class="badge shrink-0">{{ $booking->status->customerLabel() }}</span>
                             </a>
                         </li>
                     @endforeach

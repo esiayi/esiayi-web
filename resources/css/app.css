@@ -4,32 +4,87 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-brand: #0ba3fa;
-    --color-brand-ink: #0369a1;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --color-ink: #111111;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
+        text-rendering: optimizeLegibility;
+    }
+    :focus-visible {
+        outline: 2px solid var(--color-ink);
+        outline-offset: 2px;
+    }
+    [x-cloak] {
+        display: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
 }
 
 @layer components {
+    .container-page {
+        @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+    }
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-semibold whitespace-nowrap transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+    }
+    .btn-sm {
+        @apply h-9 px-3.5 text-sm;
     }
     .btn-primary {
-        @apply bg-zinc-900 text-white hover:bg-zinc-700;
+        @apply bg-ink text-white hover:bg-zinc-800;
     }
     .btn-secondary {
-        @apply border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50;
+        @apply border border-zinc-300 bg-white text-ink hover:border-ink;
+    }
+    .btn-ghost {
+        @apply text-ink hover:bg-zinc-100;
     }
     .input {
-        @apply block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none;
+        @apply block h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-[15px] text-ink transition placeholder:text-zinc-400 focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none;
+    }
+    textarea.input {
+        @apply h-auto py-2.5;
+    }
+    select.input {
+        @apply pr-9;
     }
     .label {
-        @apply mb-1.5 block text-sm font-medium text-zinc-900;
+        @apply mb-1.5 block text-sm font-semibold text-ink;
+    }
+    .hint {
+        @apply mt-1.5 text-sm text-zinc-500;
+    }
+    .error {
+        @apply mt-1.5 text-sm text-red-600;
     }
     .card {
-        @apply rounded-xl border border-zinc-200 bg-white;
+        @apply rounded-2xl border border-zinc-200 bg-white;
+    }
+    .chip {
+        @apply inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-300 bg-white px-4 text-sm font-medium text-ink transition hover:border-ink;
+    }
+    .chip-on {
+        @apply border-ink bg-ink text-white hover:border-ink;
+    }
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700;
+    }
+    .option {
+        @apply flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-300 p-4 transition hover:border-zinc-500 has-checked:border-ink has-checked:ring-1 has-checked:ring-ink;
     }
     .link {
-        @apply font-medium text-brand-ink underline-offset-2 hover:underline;
+        @apply font-semibold text-ink underline underline-offset-2 hover:text-zinc-600;
+    }
+    .eyebrow {
+        @apply text-xs font-semibold tracking-wide text-zinc-500 uppercase;
     }
 }

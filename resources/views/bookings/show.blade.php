@@ -6,52 +6,91 @@
     $openIssue = $booking->issues->firstWhere('status', 'open');
 @endphp
 <x-layouts::app :title="'Booking '.$booking->reference">
-    <div class="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div class="container-page max-w-3xl py-10">
+        @php
+            $paid = $booking->payment?->status->isPaid();
+            $live = in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed, BookingStatus::PaidOut, BookingStatus::Disputed], true);
+            $unitAddress = "{$booking->business->unit_address}, {$booking->business->base_postcode}";
+            $steps = array_filter([
+                ['Booked', $booking->confirmed_at],
+                $booking->mode === ServiceMode::Mobile ? ['On the way', $booking->on_the_way_at] : null,
+                ['Started', $booking->started_at],
+                ['Done', $booking->completed_at],
+            ]);
+        @endphp
         <p class="text-sm text-zinc-500">Booking {{ $booking->reference }}</p>
-        <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ Format::when($booking->starts_at) }}</h1>
-        <p class="mt-1 text-zinc-600">{{ $booking->business->name }}</p>
+        <h1 class="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{{ Format::local($booking->starts_at)->format('l j F') }}</h1>
+        <p class="mt-1 text-lg text-zinc-600">{{ Format::local($booking->starts_at)->format('H:i') }} to {{ Format::local($booking->ends_at)->format('H:i') }}</p>
 
         @if ($booking->isHeld())
-            <div class="card mt-6 p-5">
+            <div class="card mt-8 p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
                 <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="font-semibold">Pay {{ Format::money($booking->total_pence) }}</h2>
-                    <p class="text-sm text-amber-700">Held until {{ Format::local($booking->hold_expires_at)->format('H:i') }}</p>
+                    <h2 class="text-xl font-semibold">Pay {{ Format::money($booking->total_pence) }}</h2>
+                    <p class="text-sm font-semibold text-amber-700">Held until {{ Format::local($booking->hold_expires_at)->format('H:i') }}</p>
                 </div>
-                <div class="mt-4">
+                <div class="mt-5">
                     <livewire:pay-for-booking :booking="$booking" />
                 </div>
             </div>
+        @elseif ($live)
+            <ol class="mt-8 grid gap-2" style="grid-template-columns: repeat({{ count($steps) }}, minmax(0, 1fr));" aria-label="Progress">
+                @foreach ($steps as [$label, $at])
+                    <li>
+                        <div class="h-1 rounded-full {{ $at ? 'bg-ink' : 'bg-zinc-200' }}"></div>
+                        <p class="mt-2 text-sm font-semibold {{ $at ? '' : 'text-zinc-400' }}">{{ $label }}</p>
+                        <p class="text-xs text-zinc-500">{{ $at ? Format::local($at)->format('D j M, H:i') : '' }}</p>
+                    </li>
+                @endforeach
+            </ol>
         @else
-            <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium">
-                {{ $booking->status === BookingStatus::Confirmed && $booking->on_the_way_at !== null ? 'On the way' : $booking->status->customerLabel() }}
-            </p>
+            <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold">{{ $booking->status->customerLabel() }}</p>
         @endif
 
-        <div class="card mt-6 divide-y divide-zinc-100">
-            <dl class="grid gap-4 p-5 text-sm sm:grid-cols-2">
-                <div><dt class="text-zinc-500">Car</dt><dd class="mt-0.5 font-medium">{{ $booking->vehicle_registration }}{{ $booking->vehicle_description ? ', '.$booking->vehicle_description : '' }}</dd></div>
-                <div><dt class="text-zinc-500">Takes about</dt><dd class="mt-0.5 font-medium">{{ Format::duration($booking->duration_min) }}</dd></div>
+        @if ($paid && $live && ! $booking->completed_at)
+            <div class="mt-6 flex flex-wrap gap-2">
+                <a href="{{ route('bookings.calendar', $booking) }}" class="btn btn-secondary btn-sm"><x-heroicon-m-calendar class="size-4" aria-hidden="true" /> Add to calendar</a>
+                @if ($booking->mode === ServiceMode::Unit)
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($unitAddress) }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm"><x-heroicon-m-map-pin class="size-4" aria-hidden="true" /> Directions</a>
+                @endif
+                @if ($booking->business->phone)
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $booking->business->phone) }}" class="btn btn-secondary btn-sm"><x-heroicon-m-phone class="size-4" aria-hidden="true" /> Call {{ Str::before($booking->business->name, ' ') }}</a>
+                @endif
+            </div>
+        @endif
+
+        <div class="card mt-8 divide-y divide-zinc-200">
+            <a href="{{ route('detailers.show', $booking->business) }}" class="flex items-center gap-4 p-5 hover:bg-zinc-50">
+                <x-monogram :business="$booking->business" class="size-12" />
+                <div class="flex-1">
+                    <p class="font-semibold">{{ $booking->business->name }}</p>
+                    <p class="text-sm text-zinc-600">{{ $booking->service?->name ?? $booking->items->first()?->name }}</p>
+                </div>
+                <x-heroicon-m-chevron-right class="size-5 text-zinc-400" aria-hidden="true" />
+            </a>
+            <dl class="grid gap-5 p-5 text-[15px] sm:grid-cols-2">
+                <div><dt class="text-sm text-zinc-500">Car</dt><dd class="mt-0.5 font-semibold">{{ $booking->vehicle_registration }}<span class="font-normal text-zinc-600">{{ $booking->vehicle_description ? ', '.$booking->vehicle_description : '' }}</span></dd></div>
+                <div><dt class="text-sm text-zinc-500">Takes about</dt><dd class="mt-0.5 font-semibold">{{ Format::duration($booking->duration_min) }}</dd></div>
                 <div class="sm:col-span-2">
-                    <dt class="text-zinc-500">Where</dt>
-                    <dd class="mt-0.5 font-medium">
+                    <dt class="text-sm text-zinc-500">Where</dt>
+                    <dd class="mt-0.5 font-semibold">
                         @if ($booking->mode === ServiceMode::Mobile)
                             {{ collect([$booking->address_line_1, $booking->address_line_2, $booking->town, $booking->postcode])->filter()->join(', ') }}
-                        @elseif ($booking->payment?->status->isPaid())
-                            {{ $booking->business->unit_address }}, {{ $booking->business->base_postcode }}
+                        @elseif ($paid)
+                            {{ $unitAddress }}
                         @else
-                            Their unit in {{ Str::before($booking->business->base_postcode, ' ') }}. You'll see the address once you've paid.
+                            <span class="font-normal text-zinc-600">Their unit in {{ Str::before($booking->business->base_postcode, ' ') }}. You'll see the address once you've paid.</span>
                         @endif
                     </dd>
                 </div>
             </dl>
-            <table class="w-full text-sm">
+            <table class="w-full text-[15px]">
                 <tbody>
                     @foreach ($booking->items as $item)
-                        <tr><td class="px-5 py-2.5">{{ $item->name }}</td><td class="px-5 py-2.5 text-right">{{ Format::money($item->price_pence) }}</td></tr>
+                        <tr><td class="px-5 pt-3 text-zinc-600">{{ $item->name }}</td><td class="px-5 pt-3 text-right">{{ Format::money($item->price_pence) }}</td></tr>
                     @endforeach
-                    <tr class="font-semibold"><td class="px-5 py-3">Total</td><td class="px-5 py-3 text-right">{{ Format::money($booking->total_pence) }}</td></tr>
+                    <tr class="font-semibold"><td class="px-5 pt-4 pb-5">Total</td><td class="px-5 pt-4 pb-5 text-right">{{ Format::money($booking->total_pence) }}</td></tr>
                     @if ($booking->payment?->refunded_pence)
-                        <tr class="text-zinc-600"><td class="px-5 pb-3">Refunded</td><td class="px-5 pb-3 text-right">{{ Format::money($booking->payment->refunded_pence) }}</td></tr>
+                        <tr class="text-zinc-600"><td class="px-5 pb-5">Refunded</td><td class="px-5 pb-5 text-right">−{{ Format::money($booking->payment->refunded_pence) }}</td></tr>
                     @endif
                 </tbody>
             </table>
@@ -59,7 +98,7 @@
 
         @if ($booking->rental && $booking->rental->status !== App\Domain\Fleet\Enums\RentalStatus::Cancelled)
             @php $rental = $booking->rental; @endphp
-            <section class="card mt-6 p-5 text-sm">
+            <section class="card mt-8 p-5 text-[15px]">
                 <h2 class="font-semibold">Courtesy car</h2>
                 <p class="mt-1 text-zinc-700">{{ $rental->car->make_model }}, {{ $rental->car->gearbox }}, {{ $rental->car->registration }}</p>
                 <p class="mt-1 text-zinc-600">Pick up at the unit from {{ Format::local($rental->starts_at)->format('H:i') }}, back by {{ Format::local($rental->ends_at)->format('H:i') }}. Bring your driving licence.</p>
@@ -90,15 +129,15 @@
         @endif
 
         @if ($booking->photos->isNotEmpty())
-            <section class="mt-8">
-                <h2 class="font-semibold">Photos</h2>
+            <section class="mt-10">
+                <h2 class="text-xl font-semibold tracking-tight">Before and after</h2>
                 @foreach (['before' => 'Before', 'after' => 'After'] as $stage => $label)
                     @php $photos = $booking->photos->where('stage', $stage); @endphp
                     @if ($photos->isNotEmpty())
                         <p class="mt-4 text-sm font-medium text-zinc-500">{{ $label }}</p>
                         <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                             @foreach ($photos as $photo)
-                                <a href="{{ $photo->url() }}" target="_blank" rel="noopener"><img src="{{ $photo->url() }}" alt="{{ $label }} photo" class="aspect-square w-full rounded-lg object-cover"></a>
+                                <a href="{{ $photo->url() }}" target="_blank" rel="noopener"><img src="{{ $photo->url() }}" alt="{{ $label }} photo" class="aspect-square w-full rounded-xl object-cover"></a>
                             @endforeach
                         </div>
                     @endif
@@ -110,13 +149,13 @@
         @endif
 
         @if ($booking->canBeReviewed())
-            <form method="POST" action="{{ route('bookings.review', $booking) }}" class="card mt-8 space-y-4 p-5">
+            <form method="POST" action="{{ route('bookings.review', $booking) }}" class="card mt-10 space-y-4 p-6">
                 @csrf
-                <h2 class="font-semibold">How did {{ $booking->business->name }} do?</h2>
+                <h2 class="text-xl font-semibold tracking-tight">How did {{ $booking->business->name }} do?</h2>
                 <fieldset class="flex gap-2">
                     <legend class="sr-only">Rating out of 5</legend>
                     @foreach (range(1, 5) as $n)
-                        <label class="cursor-pointer rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white">
+                        <label class="flex size-12 cursor-pointer items-center justify-center rounded-full border border-zinc-300 text-[15px] font-semibold transition hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-white">
                             <input type="radio" name="rating" value="{{ $n }}" class="sr-only" required @checked(old('rating') == $n)> {{ $n }}
                         </label>
                     @endforeach

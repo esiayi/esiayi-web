@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'name', 'slug', 'phone', 'about', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
+    'name', 'slug', 'phone', 'about', 'cover_photo_path', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
     'latitude', 'longitude', 'payouts_enabled', 'stripe_account_id', 'approved_at', 'approved_by', 'status_reason',
 ])]
 class DetailerBusiness extends Model

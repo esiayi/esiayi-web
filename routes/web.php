@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DetailerController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SearchController;
@@ -31,6 +32,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/account/driver-check', DriverCheckForm::class)->name('driver-check');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
+    Route::get('/bookings/{booking}/calendar', CalendarController::class)->name('bookings.calendar');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::post('/bookings/{booking}/problem', [BookingController::class, 'reportProblem'])->middleware('throttle:5,60')->name('bookings.problem');

@@ -33,7 +33,7 @@ services:
     volumes:
       - .:/app
       - node_modules:/app/node_modules
-    command: sh -c "npm install --no-audit --no-fund && npm run build -- --watch"
+    command: sh -c "npm install --no-audit --no-fund && npm run build -- --watch --emptyOutDir=false"
 
   # Optional: forwards Stripe test-mode webhooks to the app. Start with `docker compose --profile stripe up -d stripe`,
   # then put the whsec_ secret it prints into STRIPE_WEBHOOK_SECRET.

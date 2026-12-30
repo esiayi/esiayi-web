@@ -4,6 +4,7 @@ namespace App\Filament\Partner\Pages\Tenancy;
 
 use App\Support\Postcodes;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\EditTenantProfile;
@@ -50,6 +51,17 @@ class EditBusinessProfile extends EditTenantProfile
                 ->maxLength(200)
                 ->required($coversUnit)
                 ->visible($coversUnit),
+            FileUpload::make('cover_photo_path')
+                ->label('Cover photo')
+                ->helperText('A photo of your work or your van. Shown on your page and in search.')
+                ->image()
+                ->imageAspectRatio('16:9')
+                ->automaticallyCropImagesToAspectRatio()
+                ->disk(config('filesystems.media_disk'))
+                ->directory('covers')
+                ->visibility('public')
+                ->maxSize(8192)
+                ->columnSpanFull(),
             Textarea::make('about')
                 ->label('About your business')
                 ->helperText('Shown to customers on your page.')

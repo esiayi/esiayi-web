@@ -106,7 +106,7 @@ it('files a finished job under past bookings, in words customers use', function 
     $this->booking->moveTo(BookingStatus::PaidOut);
 
     $this->actingAs($this->booking->customer)->get(route('bookings.index'))
-        ->assertSeeInOrder(['Past', 'Tue 2 Mar, 10:00', 'Completed'])
+        ->assertSeeTextInOrder(['Past', 'Tue, 10:00', 'Completed'])
         ->assertDontSee('Coming up')
         ->assertDontSee('Paid out');
 });

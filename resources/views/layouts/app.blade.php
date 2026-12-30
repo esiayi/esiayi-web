@@ -1,52 +1,100 @@
 <!DOCTYPE html>
-<html lang="en-GB" class="h-full bg-zinc-50">
+<html lang="en-GB" class="h-full">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ isset($title) ? $title.' · ESIAYI' : 'ESIAYI · Car detailing near you' }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{{ isset($title) ? $title.' · ESIAYI' : 'ESIAYI · Book a trusted car detailer near you' }}</title>
+    <meta name="description" content="{{ $description ?? 'Vetted, insured car detailers who come to you or work from their own unit. See real prices for your car and book a free time in minutes.' }}">
+    <meta name="theme-color" content="#ffffff">
+    <meta property="og:site_name" content="ESIAYI">
+    <meta property="og:title" content="{{ $title ?? 'Book a trusted car detailer near you' }}">
+    <meta property="og:description" content="{{ $description ?? 'Vetted, insured car detailers near you. Real prices, real free times.' }}">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="flex min-h-full flex-col font-sans text-zinc-900 antialiased">
-    <header class="border-b border-zinc-200 bg-white">
-        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-            <a href="{{ route('home') }}" class="text-lg font-bold tracking-tight">ESIAYI</a>
-            <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
-                @auth
-                    <a href="{{ route('bookings.index') }}" class="rounded-lg px-3 py-2 hover:bg-zinc-100">Bookings</a>
-                    <a href="{{ route('vehicles') }}" class="rounded-lg px-3 py-2 hover:bg-zinc-100">Cars</a>
-                    @if (auth()->user()->isDetailer())
-                        <a href="{{ url('/partner') }}" class="hidden rounded-lg px-3 py-2 hover:bg-zinc-100 sm:block">Detailer portal</a>
-                    @endif
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="rounded-lg px-3 py-2 hover:bg-zinc-100">Sign out</button>
-                    </form>
+<body class="flex min-h-full flex-col bg-white font-sans text-ink antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
+
+    <header class="sticky top-0 z-40 border-b border-zinc-200 bg-white/95 backdrop-blur" x-data="{ menu: false }">
+        <div class="container-page flex h-[72px] items-center justify-between gap-6">
+            <a href="{{ route('home') }}" class="text-[22px] font-bold tracking-tight">ESIAYI</a>
+
+            @if (($headerSearch ?? true) && ! request()->routeIs('home'))
+                <div class="hidden max-w-md flex-1 md:block">
+                    <x-search-form :categories="App\Domain\Catalogue\Models\ServiceCategory::active()->orderBy('sort')->get()" :postcode="session('search.postcode', '')" size="sm" />
+                </div>
+            @endif
+
+            <nav class="flex items-center gap-1" aria-label="Account">
+                @guest
+                    <a href="{{ url('/partner/register') }}" class="btn btn-ghost btn-sm hidden sm:inline-flex">List your business</a>
+                    <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Sign in</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm">Sign up</a>
                 @else
-                    <a href="{{ url('/partner/register') }}" class="hidden rounded-lg px-3 py-2 text-zinc-600 hover:bg-zinc-100 sm:block">For detailers</a>
-                    <a href="{{ route('login') }}" class="rounded-lg px-3 py-2 hover:bg-zinc-100">Sign in</a>
-                    <a href="{{ route('register') }}" class="btn btn-primary">Sign up</a>
-                @endauth
+                    <div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">
+                        <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-haspopup="menu"
+                                class="flex h-10 items-center gap-2 rounded-full border border-zinc-300 pr-1 pl-3 transition hover:shadow-md">
+                            <x-heroicon-m-bars-3 class="size-5" aria-hidden="true" />
+                            <span class="flex size-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                            <span class="sr-only">Account menu</span>
+                        </button>
+                        <div x-cloak x-show="open" x-on:click.outside="open = false" x-transition.opacity.duration.150ms role="menu"
+                             class="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-zinc-200 bg-white py-2 shadow-[0_8px_28px_rgba(0,0,0,0.12)]">
+                            <p class="px-4 pt-1 pb-2 text-sm text-zinc-500">{{ auth()->user()->name }}</p>
+                            <a href="{{ route('bookings.index') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Bookings</a>
+                            <a href="{{ route('vehicles') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Your cars</a>
+                            @if (config('fleet.enabled'))
+                                <a href="{{ route('driver-check') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Driver check</a>
+                            @endif
+                            @if (auth()->user()->isDetailer())
+                                <a href="{{ url('/partner') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Detailer portal</a>
+                            @endif
+                            <div class="my-2 border-t border-zinc-200"></div>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button class="block w-full px-4 py-2.5 text-left text-[15px] hover:bg-zinc-50" role="menuitem">Sign out</button>
+                            </form>
+                        </div>
+                    </div>
+                @endguest
             </nav>
         </div>
     </header>
 
-    @if (session('status'))
-        <div class="border-b border-emerald-200 bg-emerald-50">
-            <p class="mx-auto max-w-6xl px-4 py-3 text-sm text-emerald-900 sm:px-6">{{ session('status') }}</p>
-        </div>
-    @endif
-
-    <main class="flex-1">
+    <main id="main" class="flex-1">
         {{ $slot }}
     </main>
 
-    <footer class="border-t border-zinc-200 bg-white">
-        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-zinc-500 sm:flex-row sm:justify-between sm:px-6">
-            <p>ESIAYI Ltd, London</p>
-            <a href="{{ url('/partner/register') }}" class="hover:text-zinc-900">List your detailing business</a>
+    <footer class="mt-16 border-t border-zinc-200 bg-zinc-50">
+        <div class="container-page grid gap-8 py-12 text-sm sm:grid-cols-3">
+            <div>
+                <p class="font-semibold">Customers</p>
+                <ul class="mt-3 space-y-2.5 text-zinc-600">
+                    <li><a href="{{ route('home') }}" class="hover:underline">Find a detailer</a></li>
+                    <li><a href="{{ route('home') }}#how-it-works" class="hover:underline">How it works</a></li>
+                    <li><a href="{{ route('home') }}#questions" class="hover:underline">Questions</a></li>
+                </ul>
+            </div>
+            <div>
+                <p class="font-semibold">Detailers</p>
+                <ul class="mt-3 space-y-2.5 text-zinc-600">
+                    <li><a href="{{ url('/partner/register') }}" class="hover:underline">List your business</a></li>
+                    <li><a href="{{ url('/partner/login') }}" class="hover:underline">Detailer sign in</a></li>
+                </ul>
+            </div>
+            <div>
+                <p class="font-semibold">ESIAYI</p>
+                <ul class="mt-3 space-y-2.5 text-zinc-600">
+                    <li>London, United Kingdom</li>
+                    <li><a href="mailto:{{ config('mail.from.address') }}" class="hover:underline">{{ config('mail.from.address') }}</a></li>
+                </ul>
+            </div>
         </div>
+        <div class="container-page"><p class="border-t border-zinc-200 py-6 text-sm text-zinc-500">© {{ date('Y') }} ESIAYI Ltd</p></div>
     </footer>
+
+    <x-toast />
     @livewireScripts
 </body>
 </html>

@@ -75,7 +75,7 @@ it('lets a customer let a held time go', function () {
 it('lists upcoming bookings', function () {
     [$customer, $booking] = customerBooking();
 
-    $this->actingAs($customer)->get(route('bookings.index'))->assertOk()->assertSee('Tue 2 Mar, 10:00')->assertSee('Bright Detailing');
+    $this->actingAs($customer)->get(route('bookings.index'))->assertOk()->assertSeeText('Tue, 10:00')->assertSeeText('Bright Detailing');
 });
 
 it('signs new people up as customers and asks them to confirm their email', function () {

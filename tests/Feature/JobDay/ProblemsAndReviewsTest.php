@@ -75,8 +75,8 @@ it('takes one review per finished job and shows it on the detailer page and in s
     expect(fn () => app(LeaveReview::class)($this->booking, $this->booking->customer, 1, 'Changed my mind'))->toThrow(DomainException::class);
 
     $this->get(route('detailers.show', $this->booking->business))
-        ->assertSee('5.0 ★ from 1 review')
-        ->assertSee('Spotless, and on time.');
+        ->assertSeeText('5.0 · 1 review')
+        ->assertSeeText('Spotless, and on time.');
 
     $found = app(FindDetailers::class)(51.4965, -0.1447)->first();
     expect((float) $found->rating)->toBe(5.0)->and($found->review_count)->toBe(1);
@@ -92,7 +92,7 @@ it('keeps hidden reviews off the public page', function () {
     $review = app(LeaveReview::class)($this->booking, $this->booking->customer, 1, 'Call me on 07700 900000');
     $review->update(['hidden_at' => now()]);
 
-    $this->get(route('detailers.show', $this->booking->business))->assertDontSee('07700 900000')->assertSee('New on ESIAYI');
+    $this->get(route('detailers.show', $this->booking->business))->assertDontSee('07700 900000')->assertSeeText('No reviews yet');
 });
 
 it('lets the customer review and report from the booking page', function () {

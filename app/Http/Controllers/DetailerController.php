@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Domain\Search\NextFreeTime;
 use App\Support\Postcodes;
 use Illuminate\View\View;
 
 class DetailerController
 {
-    public function show(DetailerBusiness $business): View
+    public function show(DetailerBusiness $business, NextFreeTime $nextFree): View
     {
         abort_unless($business->isBookable(), 404);
 
@@ -21,6 +23,9 @@ class DetailerController
 
         return view('detailers.show', [
             'business' => $business,
+            'size' => $size = auth()->user()?->vehicles()->latest('id')->first()?->size_class,
+            'nextFree' => $nextFree($business, $business->service_mode->coversMobile() ? ServiceMode::Mobile : ServiceMode::Unit, $size),
+            'ratingCounts' => (clone $reviews)->selectRaw('rating, count(*) as n')->groupBy('rating')->pluck('n', 'rating')->all(),
             'rating' => (clone $reviews)->avg('rating'),
             'reviewCount' => (clone $reviews)->count(),
             'reviews' => (clone $reviews)->with('customer')->latest()->limit(10)->get(),
