@@ -63,6 +63,9 @@
     .btn-ghost {
         @apply text-ink hover:bg-zinc-100;
     }
+    .btn-danger {
+        @apply bg-red-600 text-white hover:bg-red-700;
+    }
     .input {
         @apply block h-11 w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-[15px] text-ink transition placeholder:text-zinc-400 focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none;
     }

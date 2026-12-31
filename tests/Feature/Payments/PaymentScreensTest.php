@@ -9,6 +9,7 @@ use App\Filament\Partner\Resources\Bookings\Pages\ListBookings as PartnerBooking
 use App\Filament\Resources\Bookings\Pages\ListBookings as AdminBookings;
 use App\Livewire\PayForBooking;
 use App\Models\User;
+use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -114,7 +115,7 @@ it('shows the unit address only once the booking is paid', function () {
     $booking = heldFor($customer);
     $this->actingAs($customer);
 
-    $this->get(route('bookings.show', $booking))->assertDontSee('1 Unit Road')->assertSee("You'll see the address once you've paid", false);
+    $this->get(route('bookings.show', $booking))->assertDontSee('1 Unit Road')->assertSee("You'll see the unit's full address once you've paid", false);
 
     [$paid] = paidBooking();
     $this->actingAs($paid->customer)->get(route('bookings.show', $paid))->assertSee('1 Unit Road');
@@ -123,4 +124,28 @@ it('shows the unit address only once the booking is paid', function () {
 it("doesn't let Stripe's test-mode advice turn a successful call into an error", function () {
     // stripe-php raises Stripe's advice headers as PHP warnings unless this is set.
     expect(getenv('STRIPE_SUPPRESS_NOTICES'))->toBe('true');
+});
+
+it('lays the payment beside a summary of the booking, with no Link save box', function () {
+    fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $booking = heldFor($customer);
+
+    $this->actingAs($customer)->get(route('bookings.show', $booking))
+        ->assertSeeInOrder(['Pay '.Format::money($booking->total_pence), 'Your booking', 'Total', 'Free to cancel until'], false)
+        ->assertSee("wallets: { link: 'never' }", false)
+        ->assertSee('Change my mind and free this time')
+        ->assertSee('Free up this time?');
+});
+
+it('offers the detailer\'s other services once a booking is paid', function () {
+    [$booking] = paidBooking();
+    $other = $booking->business->services()->create(['name' => 'Interior deep clean', 'is_active' => true, 'mode' => $booking->service->mode, 'service_category_id' => $booking->service->service_category_id]);
+    $other->prices()->create(['size_class' => $booking->size_class, 'price_pence' => 7000, 'duration_min' => 120]);
+
+    $this->actingAs($booking->customer)->get(route('bookings.show', $booking))
+        ->assertSee('More from '.$booking->business->name)
+        ->assertSee('Interior deep clean')
+        ->assertSee(route('book', [$booking->business, $other]))
+        ->assertSee('Find another detailer');
 });

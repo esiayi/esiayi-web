@@ -38,7 +38,11 @@ class BookingController
     {
         abort_unless($booking->customer_id === $request->user()->id, 404);
 
-        return view('bookings.show', ['booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections'])]);
+        return view('bookings.show', [
+            'booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections']),
+            'moreServices' => $booking->business->services()->where('is_active', true)->whereKeyNot($booking->service_id)
+                ->has('prices')->with('prices')->orderBy('name')->limit(3)->get(),
+        ]);
     }
 
     public function cancel(Request $request, Booking $booking, CancelBooking $cancel): RedirectResponse
@@ -115,6 +119,6 @@ class BookingController
             $booking->moveTo(BookingStatus::CancelledByCustomer, $request->user(), 'Released before paying');
         }
 
-        return redirect()->route('detailers.show', $booking->business)->with('status', 'We let that time go.');
+        return redirect()->route('detailers.show', $booking->business)->with('status', 'That time is free again. You haven\'t been charged.');
     }
 }

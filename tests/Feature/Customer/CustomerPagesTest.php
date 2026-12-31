@@ -114,3 +114,8 @@ it('lets a customer add and remove cars', function () {
     Livewire::test(ManageVehicles::class)->call('remove', $customer->vehicles()->sole()->id);
     expect($customer->vehicles()->count())->toBe(0);
 });
+
+it('lets people see the password they are typing', function () {
+    $this->get(route('register'))->assertSee('Show password')->assertSee("x-bind:type=\"show ? 'text' : 'password'\"", false);
+    $this->get(route('login'))->assertSee('Show password');
+});

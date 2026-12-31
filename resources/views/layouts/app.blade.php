@@ -46,6 +46,7 @@
                         <div x-cloak x-show="open" x-on:click.outside="open = false" x-transition.opacity.duration.150ms role="menu"
                              class="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-zinc-200 bg-white py-2 text-ink shadow-[0_8px_28px_rgba(0,0,0,0.14)]">
                             <p class="px-4 pt-1 pb-2 text-sm text-zinc-500">{{ auth()->user()->name }}</p>
+                            <a href="{{ route('home') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Find a detailer</a>
                             <a href="{{ route('bookings.index') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Bookings</a>
                             <a href="{{ route('vehicles') }}" class="block px-4 py-2.5 text-[15px] hover:bg-zinc-50" role="menuitem">Your cars</a>
                             @if (config('fleet.enabled'))

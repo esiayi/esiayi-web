@@ -2,6 +2,7 @@
     @if ($problem)
         <p class="text-sm text-zinc-700">{{ $problem }}</p>
     @else
+        {{-- Link stays off: its "save my information" box reads as a step customers can't skip. --}}
         <div
             wire:ignore
             x-data="{
@@ -20,7 +21,7 @@
                         clientSecret: @js($clientSecret),
                         appearance: { theme: 'stripe', variables: { colorPrimary: '#0369a1', colorText: '#0a0c10', borderRadius: '12px', fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif' } },
                     });
-                    this.elements.create('payment', { layout: 'tabs', defaultValues: { billingDetails: @js($billingDetails) } }).mount(this.$refs.element);
+                    this.elements.create('payment', { layout: 'tabs', wallets: { link: 'never' }, defaultValues: { billingDetails: @js($billingDetails) } }).mount(this.$refs.element);
                 },
                 async pay() {
                     this.paying = true; this.error = null;

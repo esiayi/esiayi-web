@@ -6,7 +6,7 @@
     $openIssue = $booking->issues->firstWhere('status', 'open');
 @endphp
 <x-layouts::app :title="'Booking '.$booking->reference">
-    <div class="container-page max-w-3xl py-10">
+    <div class="container-page {{ $booking->isHeld() ? 'max-w-5xl' : 'max-w-3xl' }} py-10">
         @php
             $paid = $booking->payment?->status->isPaid();
             $live = in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed, BookingStatus::PaidOut, BookingStatus::Disputed], true);
@@ -28,14 +28,61 @@
         </div>
 
         @if ($booking->isHeld())
-            <div class="card mt-8 p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
-                <div class="flex items-baseline justify-between gap-4">
-                    <h2 class="text-xl font-semibold">Pay {{ Format::money($booking->total_pence) }}</h2>
-                    <p class="text-sm font-semibold text-amber-700">Held until {{ Format::local($booking->hold_expires_at)->format('H:i') }}</p>
+            <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+                <div class="card p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
+                    <div class="flex items-baseline justify-between gap-4">
+                        <h2 class="text-xl font-semibold">Pay {{ Format::money($booking->total_pence) }}</h2>
+                        <p class="text-sm font-semibold text-amber-700">Held until {{ Format::local($booking->hold_expires_at)->format('H:i') }}</p>
+                    </div>
+                    <div class="mt-5">
+                        <livewire:pay-for-booking :booking="$booking" />
+                    </div>
                 </div>
-                <div class="mt-5">
-                    <livewire:pay-for-booking :booking="$booking" />
-                </div>
+
+                <aside class="card divide-y divide-zinc-200 lg:sticky lg:top-24" aria-label="Your booking">
+                    <div class="flex items-center gap-4 p-5">
+                        <x-monogram :business="$booking->business" class="size-12" />
+                        <div>
+                            <p class="font-semibold">{{ $booking->service?->name ?? $booking->items->first()?->name }}</p>
+                            <p class="text-sm text-zinc-600">{{ $booking->business->name }}</p>
+                        </div>
+                    </div>
+                    <dl class="space-y-3 p-5 text-[15px]">
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-500">When</dt><dd class="text-right font-medium">{{ Format::local($booking->starts_at)->format('D j M, H:i') }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-500">Takes about</dt><dd class="text-right font-medium">{{ Format::duration($booking->duration_min) }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt class="text-zinc-500">Car</dt><dd class="text-right font-medium">{{ $booking->vehicle_registration }}</dd></div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-zinc-500">Where</dt>
+                            <dd class="text-right font-medium">
+                                @if ($booking->mode === ServiceMode::Mobile)
+                                    {{ collect([$booking->address_line_1, $booking->postcode])->filter()->join(', ') }}
+                                @else
+                                    Their unit in {{ Str::before($booking->business->base_postcode, ' ') }}
+                                @endif
+                            </dd>
+                        </div>
+                    </dl>
+                    <table class="w-full text-[15px]">
+                        <tbody>
+                            @foreach ($booking->items as $item)
+                                <tr><td class="px-5 pt-3 text-zinc-600">{{ $item->name }}</td><td class="px-5 pt-3 text-right">{{ Format::money($item->price_pence) }}</td></tr>
+                            @endforeach
+                            <tr class="font-semibold"><td class="px-5 pt-4 pb-5">Total</td><td class="px-5 pt-4 pb-5 text-right">{{ Format::money($booking->total_pence) }}</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="space-y-3 p-5 text-sm text-zinc-600">
+                        <p>{{ CancellationPolicy::describeFor($booking->starts_at->toImmutable()) }}</p>
+                        @if ($booking->mode === ServiceMode::Unit)
+                            <p>You'll see the unit's full address once you've paid.</p>
+                        @endif
+                        <x-confirm-form :action="route('bookings.release', $booking)" title="Free up this time?" confirm="Yes, free it up" cancel="Keep it">
+                            <x-slot:trigger>
+                                <button type="button" class="link text-sm" x-on:click="open = true">Change my mind and free this time</button>
+                            </x-slot:trigger>
+                            You haven't been charged. {{ Format::local($booking->starts_at)->format('l j F \a\t H:i') }} goes back on sale and anyone can book it.
+                        </x-confirm-form>
+                    </div>
+                </aside>
             </div>
         @elseif ($live)
             <ol class="mt-8 grid gap-2" style="grid-template-columns: repeat({{ count($steps) }}, minmax(0, 1fr));" aria-label="Progress">
@@ -63,6 +110,7 @@
             </div>
         @endif
 
+        @unless ($booking->isHeld())
         <div class="card mt-8 divide-y divide-zinc-200">
             <a href="{{ route('detailers.show', $booking->business) }}" class="flex items-center gap-4 p-5 hover:bg-zinc-50">
                 <x-monogram :business="$booking->business" class="size-12" />
@@ -100,6 +148,7 @@
                 </tbody>
             </table>
         </div>
+        @endunless
 
         @if ($booking->rental && $booking->rental->status !== App\Domain\Fleet\Enums\RentalStatus::Cancelled)
             @php $rental = $booking->rental; @endphp
@@ -193,20 +242,47 @@
             </details>
         @endif
 
-        @if ($booking->isHeld())
-            <form method="POST" action="{{ route('bookings.release', $booking) }}" class="mt-6">
-                @csrf
-                <button class="btn btn-secondary">Let this time go</button>
-            </form>
-        @elseif ($booking->status === BookingStatus::Confirmed)
+        @if ($booking->status === BookingStatus::Confirmed)
             <div class="mt-8 border-t border-zinc-200 pt-6">
                 <p class="text-sm text-zinc-600">{{ CancellationPolicy::describe($booking) }}</p>
-                <form method="POST" action="{{ route('bookings.cancel', $booking) }}" class="mt-3"
-                      onsubmit="return confirm('Cancel this booking? You\'ll get {{ Format::money(CancellationPolicy::refundPence($booking)) }} back.')">
-                    @csrf
-                    <button class="btn btn-secondary">Cancel booking</button>
-                </form>
+                @php $refund = CancellationPolicy::refundPence($booking); @endphp
+                <x-confirm-form :action="route('bookings.cancel', $booking)" class="mt-3" title="Cancel this booking?" confirm="Yes, cancel it" cancel="Keep my booking" danger>
+                    <x-slot:trigger>
+                        <button type="button" class="btn btn-secondary" x-on:click="open = true">Cancel booking</button>
+                    </x-slot:trigger>
+                    @if ($refund === $booking->total_pence)
+                        You'll get the full {{ Format::money($refund) }} back. It usually reaches your card in 5 to 10 days.
+                    @elseif ($refund > 0)
+                        It's less than 24 hours away, so you'll get {{ Format::money($refund) }} of {{ Format::money($booking->total_pence) }} back.
+                    @else
+                        You won't get money back for this booking.
+                    @endif
+                </x-confirm-form>
             </div>
         @endif
+
+        @if (! $booking->isHeld() && $moreServices->isNotEmpty())
+            <section class="mt-12">
+                <h2 class="text-xl font-semibold tracking-tight">More from {{ $booking->business->name }}</h2>
+                <p class="mt-1 text-[15px] text-zinc-600">Prices for your car ({{ strtolower($booking->size_class->label()) }}).</p>
+                <div class="mt-4 grid gap-3 sm:grid-cols-3">
+                    @foreach ($moreServices as $service)
+                        @php $price = $service->prices->firstWhere('size_class', $booking->size_class) ?? $service->prices->sortBy('price_pence')->first(); @endphp
+                        <a href="{{ route('book', [$booking->business, $service]) }}" class="card flex flex-col p-4 transition hover:border-ink">
+                            <span class="font-semibold">{{ $service->name }}</span>
+                            <span class="mt-1 text-sm text-zinc-600">{{ Format::money($price->price_pence) }} · {{ Format::duration($price->duration_min) }}</span>
+                            <span class="mt-3 text-sm font-semibold">Book <span aria-hidden="true">→</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        @unless ($booking->isHeld())
+            <div class="mt-10 flex flex-wrap gap-3">
+                <a href="{{ route('home') }}" class="btn btn-secondary"><x-heroicon-m-magnifying-glass class="size-4" aria-hidden="true" /> Find another detailer</a>
+                <a href="{{ route('bookings.index') }}" class="btn btn-ghost">All your bookings</a>
+            </div>
+        @endunless
     </div>
 </x-layouts::app>
