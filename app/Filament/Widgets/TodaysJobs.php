@@ -2,39 +2,30 @@
 
 namespace App\Filament\Widgets;
 
-use App\Domain\Bookings\Enums\BookingStatus;
-use App\Domain\Bookings\Models\Booking;
 use App\Filament\Resources\Bookings\BookingResource;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Filament\Widgets\TableWidget;
+use App\Filament\Support\DashboardMetrics;
+use Filament\Widgets\Widget;
 
-class TodaysJobs extends TableWidget
+class TodaysJobs extends Widget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 2;
 
-    protected int|string|array $columnSpan = 'full';
+    protected static bool $isLazy = false;
 
-    public function table(Table $table): Table
+    protected int|string|array $columnSpan = ['md' => 2, 'lg' => 2];
+
+    protected ?string $pollingInterval = '60s';
+
+    protected string $view = 'filament.widgets.todays-jobs';
+
+    protected function getViewData(): array
     {
-        $tz = config('app.display_timezone');
+        $metrics = DashboardMetrics::make();
 
-        return $table
-            ->heading('Today across the marketplace')
-            ->query(Booking::query()
-                ->with(['business', 'customer'])
-                ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed, BookingStatus::PaidOut])
-                ->whereBetween('starts_at', [now($tz)->startOfDay(), now($tz)->endOfDay()]))
-            ->defaultSort('starts_at')
-            ->emptyStateHeading('No jobs today')
-            ->paginated(false)
-            ->recordUrl(fn (Booking $record) => BookingResource::getUrl('view', ['record' => $record]))
-            ->columns([
-                TextColumn::make('starts_at')->label('Time')->dateTime('H:i'),
-                TextColumn::make('business.name')->label('Detailer'),
-                TextColumn::make('customer.name')->label('Customer'),
-                TextColumn::make('vehicle_registration')->label('Car'),
-                TextColumn::make('status')->badge()->formatStateUsing(fn (BookingStatus $state) => $state->label())->color(fn (BookingStatus $state) => $state->color()),
-            ]);
+        return [
+            'jobs' => $metrics->todaysJobs(),
+            'next' => $metrics->nextJob(),
+            'allUrl' => BookingResource::getUrl('index', ['tab' => 'today']),
+        ];
     }
 }

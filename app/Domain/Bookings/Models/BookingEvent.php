@@ -21,6 +21,12 @@ class BookingEvent extends Model
         ];
     }
 
+    /** @return BelongsTo<Booking, $this> */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function actor(): BelongsTo
     {
