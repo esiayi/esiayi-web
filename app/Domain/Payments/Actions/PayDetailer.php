@@ -9,6 +9,7 @@ use App\Domain\Payments\Models\LedgerEntry;
 use App\Domain\Payments\Models\Payout;
 use App\Domain\Payments\Notifications\PayoutSent;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Support\Format;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,7 @@ final class PayDetailer
                 'source_transaction' => $payment->stripe_charge_id,
                 'transfer_group' => $booking->reference,
                 'metadata' => ['booking_id' => $booking->id, 'reference' => $booking->reference],
-            ], "payout-{$booking->id}");
+            ], IdempotencyKey::for($booking, 'payout'));
 
             $payout = Payout::create([
                 'booking_id' => $booking->id,

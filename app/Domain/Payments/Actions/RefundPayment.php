@@ -10,6 +10,7 @@ use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Models\Payout;
 use App\Domain\Payments\Models\Refund;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Models\User;
 use App\Support\Format;
 use DomainException;
@@ -36,7 +37,7 @@ final class RefundPayment
                 throw new DomainException('Refund between £0.01 and '.Format::money($payment->refundablePence()).'.');
             }
 
-            $key = "refund-{$payment->id}-{$payment->refunded_pence}-{$amountPence}";
+            $key = IdempotencyKey::for($payment, 'refund', $payment->refunded_pence, $amountPence);
 
             $stripeRefund = $this->stripe->createRefund([
                 'payment_intent' => $payment->stripe_payment_intent_id,

@@ -11,6 +11,7 @@ use App\Domain\Payments\Jobs\PayDetailers;
 use App\Domain\Payments\Models\LedgerEntry;
 use App\Domain\Payments\Notifications\PayoutSent;
 use App\Domain\Payments\Notifications\StaffAlert;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
 
@@ -34,7 +35,7 @@ it('refunds part of a payment before the detailer is paid', function () {
 
     $call = $stripe->callsTo('createRefund')[0];
     expect($call['params'])->toMatchArray(['amount' => 2000, 'payment_intent' => $booking->payment->stripe_payment_intent_id])
-        ->and($call['key'])->toBe("refund-{$booking->payment->id}-0-2000")
+        ->and($call['key'])->toBe(IdempotencyKey::for($booking->payment, 'refund', 0, 2000))
         ->and($booking->payment->refresh())->status->toBe(PaymentStatus::PartiallyRefunded)->refunded_pence->toBe(2000)
         ->and(LedgerEntry::where('type', LedgerType::Refund)->sum('amount_pence'))->toBe(2000)
         ->and($stripe->callsTo('createTransferReversal'))->toBe([]);
@@ -56,7 +57,7 @@ it('pays the detailer their share 48 hours after the job, once', function () {
 
     $transfers = $stripe->callsTo('createTransfer');
     expect($transfers)->toHaveCount(1)
-        ->and($transfers[0]['key'])->toBe("payout-{$booking->id}")
+        ->and($transfers[0]['key'])->toBe(IdempotencyKey::for($booking, 'payout'))
         ->and($transfers[0]['params'])->toMatchArray([
             'amount' => 5100,
             'destination' => $booking->business->stripe_account_id,

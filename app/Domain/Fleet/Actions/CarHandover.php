@@ -10,6 +10,7 @@ use App\Domain\Payments\Actions\StartPayment;
 use App\Domain\Payments\Enums\LedgerType;
 use App\Domain\Payments\Models\LedgerEntry;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Domain\Payments\Support\Staff;
 use App\Models\User;
 use App\Support\Format;
@@ -81,7 +82,7 @@ final class CarHandover
     private function holdDeposit(Rental $rental): void
     {
         try {
-            $intent = $this->offSessionPayment($rental, $rental->deposit_pence, manualCapture: true, key: "deposit-{$rental->id}", description: "Courtesy car deposit, {$rental->booking->reference}");
+            $intent = $this->offSessionPayment($rental, $rental->deposit_pence, manualCapture: true, key: IdempotencyKey::for($rental, 'deposit'), description: "Courtesy car deposit, {$rental->booking->reference}");
             $held = $intent->status === PaymentIntent::STATUS_REQUIRES_CAPTURE;
             $rental->update(['deposit_intent_id' => $intent->id, 'deposit_status' => $held ? 'held' : 'failed', 'deposit_held_at' => $held ? now() : null]);
         } catch (ApiErrorException $e) {
@@ -115,7 +116,7 @@ final class CarHandover
         $rest = $damagePence - $fromHold;
 
         if ($fromHold > 0) {
-            $captured = $this->stripe->capturePaymentIntent($rental->deposit_intent_id, $fromHold, "damage-hold-{$rental->id}");
+            $captured = $this->stripe->capturePaymentIntent($rental->deposit_intent_id, $fromHold, IdempotencyKey::for($rental, 'damage-hold'));
             LedgerEntry::record($booking, LedgerType::Charge, $fromHold, (string) $captured->latest_charge);
             $rental->update(['deposit_status' => 'captured']);
         } else {
@@ -124,7 +125,7 @@ final class CarHandover
 
         if ($rest > 0) {
             try {
-                $charge = $this->offSessionPayment($rental, $rest, manualCapture: false, key: "damage-{$rental->id}-{$rest}", description: "Courtesy car damage, {$booking->reference}");
+                $charge = $this->offSessionPayment($rental, $rest, manualCapture: false, key: IdempotencyKey::for($rental, 'damage', $rest), description: "Courtesy car damage, {$booking->reference}");
                 LedgerEntry::record($booking, LedgerType::Charge, $rest, (string) $charge->latest_charge);
             } catch (ApiErrorException $e) {
                 Staff::alert("Damage charge failed for {$rental->car->registration}", [

@@ -61,6 +61,20 @@ it('creates one Stripe account per detailer and sends them to Stripe to finish',
         ->and($url)->toBe("https://connect.stripe.test/setup/{$business->stripe_account_id}");
 });
 
+it('gives a business that reuses an id after a database reset its own Stripe account', function () {
+    $stripe = fakeStripe();
+    $business = bookableBusiness(['payouts_enabled' => false]);
+    app(ConnectPayouts::class)->onboardingUrl($business, 'https://esiayi.test/back', 'https://esiayi.test/again');
+    $first = $business->refresh()->stripe_account_id;
+
+    $this->travel(1)->hours();
+    $business->forceFill(['stripe_account_id' => null, 'created_at' => now()])->save();
+    app(ConnectPayouts::class)->onboardingUrl($business, 'https://esiayi.test/back', 'https://esiayi.test/again');
+
+    expect($stripe->callsTo('createAccount'))->toHaveCount(2)
+        ->and($business->refresh()->stripe_account_id)->not->toBe($first);
+});
+
 it('turns payouts on only when Stripe can send the detailer money', function () {
     $stripe = fakeStripe();
     $business = bookableBusiness(['payouts_enabled' => false]);

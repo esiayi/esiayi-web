@@ -7,6 +7,7 @@ use App\Domain\Bookings\Models\Booking;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Models\User;
 use Stripe\PaymentIntent;
 
@@ -35,7 +36,7 @@ final class StartPayment
             'description' => "ESIAYI booking {$booking->reference}",
             'transfer_group' => $booking->reference,
             'metadata' => ['booking_id' => $booking->id, 'reference' => $booking->reference],
-        ], "booking-{$booking->id}-payment");
+        ], IdempotencyKey::for($booking, 'booking-payment'));
 
         Payment::firstOrCreate(['booking_id' => $booking->id], [
             'stripe_payment_intent_id' => $intent->id,
@@ -53,7 +54,7 @@ final class StartPayment
             return $user->stripe_customer_id;
         }
 
-        $customer = $this->stripe->createCustomer(['email' => $user->email, 'name' => $user->name, 'metadata' => ['user_id' => $user->id]], "customer-{$user->id}");
+        $customer = $this->stripe->createCustomer(['email' => $user->email, 'name' => $user->name, 'metadata' => ['user_id' => $user->id]], IdempotencyKey::for($user, 'customer'));
         $user->update(['stripe_customer_id' => $customer->id]);
 
         return $customer->id;

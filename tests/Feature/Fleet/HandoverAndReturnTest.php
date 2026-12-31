@@ -9,6 +9,7 @@ use App\Domain\Payments\Actions\SyncPaymentIntent;
 use App\Domain\Payments\Enums\LedgerType;
 use App\Domain\Payments\Models\LedgerEntry;
 use App\Domain\Payments\Notifications\StaffAlert;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
@@ -38,7 +39,7 @@ it('hands the car over and holds the deposit on the card the customer paid with'
     app(CarHandover::class)->handOver($this->rental, $this->staff, inspection(), 'Ada Lovelace');
 
     $hold = $this->stripe->callsTo('createPaymentIntent')[1];
-    expect($hold['key'])->toBe("deposit-{$this->rental->id}")
+    expect($hold['key'])->toBe(IdempotencyKey::for($this->rental, 'deposit'))
         ->and($hold['params'])->toMatchArray([
             'amount' => 25000, 'capture_method' => 'manual', 'off_session' => true, 'confirm' => true,
             'payment_method' => $this->paid->payment_method, 'customer' => $this->rental->customer->stripe_customer_id,

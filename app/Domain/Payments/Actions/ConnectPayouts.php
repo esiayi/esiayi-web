@@ -4,6 +4,7 @@ namespace App\Domain\Payments\Actions;
 
 use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payments\Support\IdempotencyKey;
 use Stripe\Account;
 
 /** Stripe Connect for detailers: Stripe collects their identity and bank details on its own pages. */
@@ -28,7 +29,7 @@ final class ConnectPayouts
                 'capabilities' => ['transfers' => ['requested' => true]],
                 'business_profile' => ['name' => $business->name, 'mcc' => '7542', 'product_description' => 'Car detailing booked through ESIAYI'],
                 'metadata' => ['business_id' => $business->id],
-            ], "connect-{$business->id}");
+            ], IdempotencyKey::for($business, 'connect'));
 
             $business->update(['stripe_account_id' => $account->id]);
         }

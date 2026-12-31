@@ -14,6 +14,7 @@ use App\Domain\Payments\Enums\LedgerType;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Domain\Payments\Models\LedgerEntry;
 use App\Domain\Payments\Notifications\StaffAlert;
+use App\Domain\Payments\Support\IdempotencyKey;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Notification;
@@ -44,7 +45,7 @@ it('starts one payment per booking on ESIAYI\'s account', function () {
     $create = $this->stripe->callsTo('createPaymentIntent');
     expect($again->id)->toBe($intent->id)
         ->and($create)->toHaveCount(1)
-        ->and($create[0]['key'])->toBe("booking-{$this->booking->id}-payment")
+        ->and($create[0]['key'])->toBe(IdempotencyKey::for($this->booking, 'booking-payment'))
         ->and($create[0]['params'])->toMatchArray(['amount' => 6000, 'currency' => 'gbp', 'transfer_group' => $this->booking->reference])
         ->and($this->booking->payment->status)->toBe(PaymentStatus::Pending);
 });
