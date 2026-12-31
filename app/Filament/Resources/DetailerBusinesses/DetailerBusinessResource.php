@@ -14,12 +14,15 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class DetailerBusinessResource extends Resource
 {
     use SentenceCaseLabels;
 
     protected static ?string $model = DetailerBusiness::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingStorefront;
 

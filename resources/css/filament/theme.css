@@ -1,0 +1,63 @@
+@import url('https://fonts.bunny.net/css?family=barlow-condensed:700,800&display=swap');
+@import '../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../app/Filament/**/*.php';
+@source '../../../resources/views/filament/**/*.blade.php';
+
+@theme {
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --color-brand: #0ba3fa;
+    --color-night: #05070a;
+}
+
+/* Light by default: a soft grey page so white cards stand out, as on the customer site. */
+.fi-body {
+    background-color: #f4f5f7;
+}
+.dark .fi-body {
+    background-color: var(--color-night);
+}
+
+.fi-topbar,
+.fi-topbar-ctn > nav {
+    box-shadow: none;
+    border-bottom: 1px solid rgb(10 12 16 / 0.06);
+}
+.dark .fi-topbar,
+.dark .fi-topbar-ctn > nav {
+    border-bottom-color: rgb(255 255 255 / 0.06);
+}
+
+.fi-sidebar {
+    background-color: white;
+    border-inline-end: 1px solid rgb(10 12 16 / 0.06);
+}
+.dark .fi-sidebar {
+    background-color: #0a0c10;
+    border-inline-end-color: rgb(255 255 255 / 0.06);
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgb(11 163 250 / 0.1);
+}
+
+.fi-header-heading {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    font-size: 2.25rem;
+    line-height: 1;
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(10 12 16 / 0.04), 0 8px 24px rgb(10 12 16 / 0.04);
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}

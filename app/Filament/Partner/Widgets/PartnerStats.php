@@ -6,6 +6,7 @@ use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Payments\Models\Payout;
 use App\Support\Format;
 use Filament\Facades\Filament;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -31,10 +32,10 @@ class PartnerStats extends StatsOverviewWidget
         $count = (clone $reviews)->count();
 
         return [
-            Stat::make('Jobs today', $today),
-            Stat::make('Earnings this week', Format::money($week))->description('Your share of this week\'s jobs'),
-            Stat::make('Paid out this month', Format::money($paidOut)),
-            Stat::make('Rating', $count ? number_format((clone $reviews)->avg('rating'), 1).' ★' : 'No reviews yet')->description($count ? "{$count} ".str('review')->plural($count) : 'Reviews come after finished jobs'),
+            Stat::make('Jobs today', $today)->icon(Heroicon::OutlinedCalendarDays),
+            Stat::make('Earnings this week', Format::money($week))->icon(Heroicon::OutlinedBanknotes)->description('Your share of this week\'s jobs'),
+            Stat::make('Paid out this month', Format::money($paidOut))->icon(Heroicon::OutlinedArrowTrendingUp),
+            Stat::make('Rating', $count ? number_format((clone $reviews)->avg('rating'), 1).' ★' : 'No reviews yet')->icon(Heroicon::OutlinedStar)->description($count ? "{$count} ".str('review')->plural($count) : 'Reviews come after finished jobs'),
         ];
     }
 }

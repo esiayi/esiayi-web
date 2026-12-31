@@ -11,6 +11,7 @@ use App\Domain\Fleet\Enums\DriverCheckStatus;
 use App\Domain\Fleet\Models\DriverCheck;
 use App\Domain\Payments\Models\Payment;
 use App\Support\Format;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
@@ -46,15 +47,15 @@ class MarketplaceStats extends StatsOverviewWidget
             + DriverCheck::where('status', DriverCheckStatus::Pending)->count();
 
         return [
-            Stat::make('Bookings in the last 7 days', $thisWeek)
+            Stat::make('Bookings in the last 7 days', $thisWeek)->icon(Heroicon::OutlinedCalendarDays)
                 ->description($lastWeek ? sprintf('%+d%% on the week before', round(($thisWeek - $lastWeek) / $lastWeek * 100)) : 'First week of bookings')
                 ->chart($daily->all())
                 ->color($thisWeek >= $lastWeek ? 'success' : 'danger'),
-            Stat::make('Takings, 7 days', Format::money($takings))->description('Paid by customers, less refunds'),
-            Stat::make('ESIAYI earned, 7 days', Format::money($earned))->description('Fees kept, plus courtesy car hire'),
-            Stat::make('Owed to detailers', Format::money($owed))->description('Booked and done jobs not yet paid out'),
-            Stat::make('Detailers live', DetailerBusiness::bookable()->count())->description('Bookable by customers right now'),
-            Stat::make('Needs attention', $attention)
+            Stat::make('Takings, 7 days', Format::money($takings))->icon(Heroicon::OutlinedCreditCard)->description('Paid by customers, less refunds'),
+            Stat::make('ESIAYI earned, 7 days', Format::money($earned))->icon(Heroicon::OutlinedBanknotes)->description('Fees kept, plus courtesy car hire'),
+            Stat::make('Owed to detailers', Format::money($owed))->icon(Heroicon::OutlinedArrowsRightLeft)->description('Booked and done jobs not yet paid out'),
+            Stat::make('Detailers live', DetailerBusiness::bookable()->count())->icon(Heroicon::OutlinedBuildingStorefront)->description('Bookable by customers right now'),
+            Stat::make('Needs attention', $attention)->icon(Heroicon::OutlinedBellAlert)
                 ->description('Problems, detailers and driver checks waiting')
                 ->color($attention ? 'warning' : 'gray'),
         ];

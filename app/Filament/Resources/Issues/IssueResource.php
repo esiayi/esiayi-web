@@ -17,12 +17,15 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class IssueResource extends Resource
 {
     use SentenceCaseLabels;
 
     protected static ?string $model = BookingIssue::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
     protected static ?string $navigationLabel = 'Problems';
 

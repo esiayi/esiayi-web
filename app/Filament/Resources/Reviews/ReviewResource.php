@@ -13,12 +13,15 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use UnitEnum;
 
 class ReviewResource extends Resource
 {
     use SentenceCaseLabels;
 
     protected static ?string $model = Review::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Marketplace';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 

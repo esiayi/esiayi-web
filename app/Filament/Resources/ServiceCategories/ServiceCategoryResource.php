@@ -18,12 +18,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use UnitEnum;
 
 class ServiceCategoryResource extends Resource
 {
     use SentenceCaseLabels;
 
     protected static ?string $model = ServiceCategory::class;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Settings';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 

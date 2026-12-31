@@ -6,6 +6,7 @@ use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Filament\Partner\Pages\Auth\Register;
 use App\Filament\Partner\Pages\Tenancy\EditBusinessProfile;
 use App\Filament\Partner\Pages\Tenancy\RegisterDetailerBusiness;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -33,9 +34,15 @@ class PartnerPanelProvider extends PanelProvider
             ->emailVerification()
             ->passwordReset()
             ->brandName('ESIAYI for detailers')
+            ->brandLogo(fn () => view('filament.brand', ['label' => 'for detailers']))
+            ->brandLogoHeight('2rem')
             ->colors([
                 'primary' => Color::hex('#0875b4'),
+                'gray' => Color::Zinc,
             ])
+            ->viteTheme('resources/css/filament/theme.css')
+            ->defaultThemeMode(ThemeMode::Light)
+            ->sidebarCollapsibleOnDesktop()
             ->tenant(DetailerBusiness::class, slugAttribute: 'slug', ownershipRelationship: 'business')
             ->tenantRegistration(RegisterDetailerBusiness::class)
             ->tenantProfile(EditBusinessProfile::class)
