@@ -31,6 +31,9 @@ class BookService extends Component
 {
     private const DAYS_SHOWN = 14;
 
+    /** Set by a detailer's own booking link, so customers they bring in count as their clients. */
+    public const OWN_LINK_COOKIE = 'esiayi_via';
+
     #[Locked]
     public int $businessId;
 
@@ -357,6 +360,7 @@ class BookService extends Component
                 address: ['address_line_1' => $this->addressLine1, 'address_line_2' => $this->addressLine2, 'town' => $this->town, 'postcode' => $this->postcode],
                 notes: $this->notes,
                 courtesyCar: $this->courtesyCar && $this->mode === ServiceMode::Unit->value,
+                viaOwnLink: (int) request()->cookie(self::OWN_LINK_COOKIE) === $this->businessId,
             );
         } catch (SlotTaken $e) {
             $this->startsAt = '';

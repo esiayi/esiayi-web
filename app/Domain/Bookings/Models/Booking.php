@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
     'customer_id', 'detailer_business_id', 'station_id', 'service_id', 'customer_vehicle_id',
     'vehicle_registration', 'vehicle_description', 'size_class', 'size_unsure', 'mode', 'status',
     'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'confirmed_at', 'on_the_way_at', 'started_at', 'completed_at',
-    'reminded_day_before_at', 'reminded_soon_at', 'rebook_reminded_at', 'express_start_requested_at', 'detailer_notes', 'duration_min', 'total_pence', 'fee_pence', 'detailer_share_pence',
+    'reminded_day_before_at', 'reminded_soon_at', 'rebook_reminded_at', 'express_start_requested_at', 'detailer_notes', 'duration_min', 'total_pence', 'fee_pence', 'fee_kind', 'fee_percent', 'detailer_share_pence',
     'address_line_1', 'address_line_2', 'town', 'postcode', 'latitude', 'longitude', 'customer_notes',
 ])]
 class Booking extends Model
@@ -63,6 +63,7 @@ class Booking extends Model
             'rebook_reminded_at' => 'immutable_datetime',
             'express_start_requested_at' => 'immutable_datetime',
             'fee_pence' => 'integer',
+            'fee_percent' => 'float',
             'detailer_share_pence' => 'integer',
             'duration_min' => 'integer',
             'total_pence' => 'integer',

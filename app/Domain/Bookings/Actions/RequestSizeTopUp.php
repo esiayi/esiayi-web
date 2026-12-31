@@ -37,7 +37,7 @@ final class RequestSizeTopUp
                 throw new DomainException("A {$actual->label()} car costs the same or less, so there's nothing to pay. Start the job as normal.");
             }
 
-            $fee = (int) round($difference * config('payments.fee_percent') / 100);
+            $fee = (int) round($difference * ($booking->fee_percent ?? config('payments.fee_percent')) / 100);
 
             return $booking->topUps()->create([
                 'from_size' => $booking->size_class,

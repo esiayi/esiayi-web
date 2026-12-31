@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DetailerController;
@@ -26,6 +27,11 @@ Route::prefix('legal')->name('legal.')->group(function () {
 });
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
+// A detailer's own booking link, for their van, Instagram or WhatsApp. Customers who come through it are their clients.
+Route::get('/d/{business:slug}', function (DetailerBusiness $business) {
+    return redirect()->route('detailers.show', $business)
+        ->withCookie(cookie(BookService::OWN_LINK_COOKIE, (string) $business->id, 60 * 24 * 30));
+})->name('detailers.own-link');
 Route::post('/waitlist', function (Request $request) {
     $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'postcode' => ['required', 'regex:'.Postcodes::PATTERN]]);
     WaitlistEntry::updateOrCreate(['email' => strtolower($data['email'])], ['postcode' => Postcodes::normalise($data['postcode'])]);

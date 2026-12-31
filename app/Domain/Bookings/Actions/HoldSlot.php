@@ -12,6 +12,7 @@ use App\Domain\Bookings\Support\Availability;
 use App\Domain\Bookings\Support\Quote;
 use App\Domain\Catalogue\Models\Service;
 use App\Domain\Fleet\Actions\ReserveCourtesyCar;
+use App\Domain\Payments\Support\FeePolicy;
 use App\Domain\Scheduling\Models\Station;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Models\User;
@@ -48,6 +49,7 @@ final class HoldSlot
         array $address = [],
         ?string $notes = null,
         bool $courtesyCar = false,
+        bool $viaOwnLink = false,
     ): Booking {
         $business = $service->business;
 
@@ -75,14 +77,16 @@ final class HoldSlot
         $quote = Quote::make($service, $vehicle->size_class, $addOnIds);
         $carPence = $courtesyCar ? config('fleet.price_pence') : 0;
         // ESIAYI's fee and the detailer's share come from the detailing only; the courtesy car is ESIAYI's.
-        $fee = (int) round($quote->totalPence() * config('payments.fee_percent') / 100);
+        $feeKind = FeePolicy::kind($customer, $business, $viaOwnLink);
+        $feePercent = FeePolicy::percent($feeKind);
+        $fee = (int) round($quote->totalPence() * $feePercent / 100);
         $location = $mode === ServiceMode::Mobile ? $this->checkAddress($business->latitude, $business->longitude, $business->coverage_miles, $address) : null;
 
         $stationIds = Availability::for($business, $mode)->stationsFreeAt($startsAt, $quote->durationMin());
 
         foreach ($stationIds as $stationId) {
             try {
-                return DB::transaction(function () use ($stationId, $customer, $business, $service, $vehicle, $mode, $startsAt, $quote, $address, $location, $notes, $courtesyCar, $carPence, $fee) {
+                return DB::transaction(function () use ($stationId, $customer, $business, $service, $vehicle, $mode, $startsAt, $quote, $address, $location, $notes, $courtesyCar, $carPence, $fee, $feeKind, $feePercent) {
                     // Holds for one business, and for the shared fleet, queue here instead of colliding in the
                     // exclusion constraints, where simultaneous clashing inserts deadlock. The constraints stay the guarantee.
                     DB::select('SELECT pg_advisory_xact_lock(?, ?)', [self::LOCK_BUSINESS, $business->id]);
@@ -114,6 +118,8 @@ final class HoldSlot
                         'duration_min' => $quote->durationMin(),
                         'total_pence' => $quote->totalPence() + $carPence,
                         'fee_pence' => $fee,
+                        'fee_kind' => $feeKind,
+                        'fee_percent' => $feePercent,
                         'detailer_share_pence' => $quote->totalPence() - $fee,
                         'address_line_1' => $location ? trim($address['address_line_1']) : null,
                         'address_line_2' => $location ? (trim($address['address_line_2'] ?? '') ?: null) : null,

@@ -224,7 +224,7 @@
                 @if ($refunded)
                     <div class="flex justify-between gap-4"><dt class="text-gray-500">Refunded to customer</dt><dd class="whitespace-nowrap text-gray-950 dark:text-white">−{{ Format::money($refunded) }}</dd></div>
                 @endif
-                <div class="flex justify-between gap-4"><dt class="text-gray-500">ESIAYI fee ({{ config('payments.fee_percent') }}%)</dt><dd class="text-gray-950 dark:text-white">{{ Format::money($booking->fee_pence) }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-gray-500">ESIAYI fee ({{ rtrim(rtrim(number_format($booking->fee_percent ?? config('payments.fee_percent'), 2), '0'), '.') }}%{{ $booking->fee_kind ? ', '.App\Domain\Payments\Support\FeePolicy::label($booking->fee_kind) : '' }})</dt><dd class="text-gray-950 dark:text-white">{{ Format::money($booking->fee_pence) }}</dd></div>
                 <div class="flex justify-between gap-4 border-t border-gray-100 pt-2.5 font-semibold dark:border-white/5"><dt class="text-gray-950 dark:text-white">{{ $share }}</dt><dd class="text-gray-950 dark:text-white">{{ Format::money($booking->detailer_share_pence) }}</dd></div>
                 @if ($paidTopUps->isNotEmpty())
                     <div class="flex justify-between gap-4"><dt class="text-gray-500">Bigger car, paid on top</dt><dd class="whitespace-nowrap text-gray-950 dark:text-white">+{{ Format::money($paidTopUps->sum('amount_pence')) }}</dd></div>
