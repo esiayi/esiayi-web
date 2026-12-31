@@ -41,7 +41,7 @@ final class BookingViews
             ])))
             ->filters([
                 Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $query) => $query
-                    ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::InProgress])
+                    ->whereNotIn('status', [BookingStatus::Expired, BookingStatus::CancelledByCustomer, BookingStatus::CancelledByDetailer, BookingStatus::Refunded])
                     ->where('ends_at', '>=', now())),
                 SelectFilter::make('status')->options(collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s) => [$s->value => $s->label()])),
             ]);
