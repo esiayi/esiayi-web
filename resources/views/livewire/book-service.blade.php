@@ -6,6 +6,14 @@
     $total = $this->quote ? $this->quote->totalPence() + ($courtesyCar ? config('fleet.price_pence') : 0) : null;
     $reviews = $this->business->reviews()->visible();
     $reviewCount = (clone $reviews)->count();
+    $base = $this->levelOptions->first();
+    $hasLevels = $this->levelOptions->count() > 1;
+    $i = 0;
+    $nLevel = $hasLevels ? ++$i : null;
+    $nCar = ++$i;
+    $nWhere = ++$i;
+    $nExtras = $this->addOns->isNotEmpty() ? ++$i : null;
+    $nTime = ++$i;
 @endphp
 <div>
 <x-hero-band :seed="$this->business->id * 7 + 3" :tint="['blue', 'graphite', 'pearl'][$this->business->id % 3]">
@@ -13,13 +21,34 @@
         <a href="{{ route('detailers.show', $this->business) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-zinc-300 hover:text-white">
             <x-heroicon-m-chevron-left class="size-4" aria-hidden="true" /> {{ $this->business->name }}
         </a>
-        <h1 class="display mt-3 text-4xl sm:text-5xl">Book {{ $this->service->name }}</h1>
+        <h1 class="display mt-3 text-4xl sm:text-5xl">Book {{ $base->name }}</h1>
     </div>
 </x-hero-band>
 <div class="container-page pt-10 pb-32 lg:pb-16">
     <div class="grid gap-12 lg:grid-cols-[1fr_380px]">
         <form wire:submit="hold">
-            <x-step n="1" title="Your car" :done="(bool) $this->vehicle && ! $addingVehicle">
+            @if ($hasLevels)
+                <x-step :n="$nLevel" title="Level" :done="true">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        @foreach ($this->levelOptions as $level)
+                            @php $levelPrice = $this->vehicle ? $level->prices->firstWhere('size_class', $this->vehicle->size_class) : null; @endphp
+                            <label wire:key="level-{{ $level->id }}" class="option">
+                                <input type="radio" wire:model.live="levelId" value="{{ $level->id }}" class="mt-1 accent-ink">
+                                <span class="flex-1 text-[15px]">
+                                    <span class="flex justify-between gap-3 font-semibold">
+                                        <span>{{ $level->levelLabel() }}</span>
+                                        <span>{{ $levelPrice ? Format::money($levelPrice->price_pence) : 'from '.Format::money($level->prices->min('price_pence')) }}</span>
+                                    </span>
+                                    @if ($level->description)<span class="mt-1 block text-sm text-zinc-500">{{ $level->description }}</span>@endif
+                                    @if ($levelPrice)<span class="mt-1 block text-sm text-zinc-500">About {{ Format::duration($levelPrice->duration_min) }}</span>@endif
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                </x-step>
+            @endif
+
+            <x-step :n="$nCar" title="Your car" :done="(bool) $this->vehicle && ! $addingVehicle">
                 @if ($this->vehicles->isNotEmpty() && ! $addingVehicle)
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach ($this->vehicles as $vehicle)
@@ -47,7 +76,7 @@
                 @error('vehicleId') <p class="error">{{ $message }}</p> @enderror
             </x-step>
 
-            <x-step n="2" title="Where" :done="$mode === ServiceMode::Unit->value || ($mode === ServiceMode::Mobile->value && $addressLine1 && $postcode)">
+            <x-step :n="$nWhere" title="Where" :done="$mode === ServiceMode::Unit->value || ($mode === ServiceMode::Mobile->value && $addressLine1 && $postcode)">
                 @if (count($this->modes()) > 1)
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach ($this->modes() as $option)
@@ -88,10 +117,10 @@
                 @error('mode') <p class="error">{{ $message }}</p> @enderror
             </x-step>
 
-            @if ($this->service->addOns->isNotEmpty())
-                <x-step n="3" title="Extras" :done="$addOnIds !== []" optional>
+            @if ($this->addOns->isNotEmpty())
+                <x-step :n="$nExtras" title="Extras" :done="$addOnIds !== []" optional>
                     <div class="space-y-3">
-                        @foreach ($this->service->addOns as $addOn)
+                        @foreach ($this->addOns as $addOn)
                             <label wire:key="addon-{{ $addOn->id }}" class="option items-center">
                                 <input type="checkbox" wire:model.live="addOnIds" value="{{ $addOn->id }}" class="accent-ink">
                                 <span class="flex-1 text-[15px]"><span class="font-semibold">{{ $addOn->name }}</span>@if ($addOn->description)<span class="block text-sm text-zinc-500">{{ $addOn->description }}</span>@endif</span>
@@ -102,7 +131,7 @@
                 </x-step>
             @endif
 
-            <x-step :n="$this->service->addOns->isNotEmpty() ? 4 : 3" title="Date and time" :done="(bool) $startsAt">
+            <x-step :n="$nTime" title="Date and time" :done="(bool) $startsAt">
                 @if (! $this->vehicle)
                     <p class="text-[15px] text-zinc-600">Add your car first. How long the job takes depends on its size.</p>
                 @elseif (! $mode)

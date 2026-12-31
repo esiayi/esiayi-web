@@ -34,8 +34,11 @@ class BookService extends Component
     #[Locked]
     public int $businessId;
 
+    /** The base service; a level is chosen with $levelId. */
     #[Locked]
     public int $serviceId;
+
+    public int $levelId = 0;
 
     public ?int $vehicleId = null;
 
@@ -83,10 +86,12 @@ class BookService extends Component
 
     public function mount(DetailerBusiness $business, Service $service): void
     {
-        abort_unless($service->is_active && $business->isBookable(), 404);
+        $base = $service->parent_service_id ? $service->parent : $service;
+        abort_unless($base->is_active && $service->is_active && $business->isBookable(), 404);
 
         $this->businessId = $business->id;
-        $this->serviceId = $service->id;
+        $this->serviceId = $base->id;
+        $this->levelId = $service->id;
 
         $modes = $this->modes();
         $this->mode = count($modes) === 1 ? $modes[0]->value : '';
@@ -106,10 +111,30 @@ class BookService extends Component
         return DetailerBusiness::findOrFail($this->businessId);
     }
 
+    /** The level being booked: the base service or one of its levels. */
     #[Computed]
     public function service(): Service
     {
-        return Service::with(['prices', 'addOns' => fn ($q) => $q->where('add_ons.is_active', true)->orderBy('add_ons.name')])->findOrFail($this->serviceId);
+        return $this->levelOptions->firstWhere('id', $this->levelId) ?? $this->levelOptions->first();
+    }
+
+    /** @return Collection<int, Service> the base service first, then its bookable levels */
+    #[Computed]
+    public function levelOptions(): Collection
+    {
+        return Service::with('prices')
+            ->where(fn ($q) => $q->whereKey($this->serviceId)->orWhere('parent_service_id', $this->serviceId))
+            ->where('is_active', true)
+            ->orderByRaw('parent_service_id is not null')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /** Extras belong to the base service and go with every level. @return Collection<int, \App\Domain\Catalogue\Models\AddOn> */
+    #[Computed]
+    public function addOns(): Collection
+    {
+        return Service::findOrFail($this->serviceId)->addOns()->where('add_ons.is_active', true)->orderBy('add_ons.name')->get();
     }
 
     /** @return Collection<int, Vehicle> */
@@ -215,14 +240,14 @@ class BookService extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['mode', 'startsAt', 'date', 'vehicleId', 'week', 'courtesyCar'], true) || str_starts_with($property, 'addOnIds')) {
+        if (in_array($property, ['mode', 'startsAt', 'date', 'vehicleId', 'week', 'courtesyCar', 'levelId'], true) || str_starts_with($property, 'addOnIds')) {
             unset($this->carOffer);
             if (! $this->carOffer['available']) {
                 $this->courtesyCar = false;
             }
         }
 
-        if (in_array($property, ['vehicleId', 'mode', 'week'], true) || str_starts_with($property, 'addOnIds')) {
+        if (in_array($property, ['vehicleId', 'mode', 'week', 'levelId'], true) || str_starts_with($property, 'addOnIds')) {
             $this->startsAt = '';
             if ($property !== 'week' && isset($this->days[$this->date]) === false) {
                 $this->date = '';

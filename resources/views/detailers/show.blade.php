@@ -62,6 +62,14 @@
                                         <p class="mt-1.5 text-[15px] text-zinc-600">{{ $service->description }}</p>
                                     @endif
                                     <p class="mt-2 text-sm text-zinc-500">{{ match ($service->mode->value) { 'both' => 'At your address or their unit', 'mobile' => 'At your address', default => 'At their unit' } }}</p>
+                                    @if ($service->levels->isNotEmpty())
+                                        <div class="mt-3 flex flex-wrap gap-2">
+                                            @foreach ($service->withLevels() as $level)
+                                                @php $levelPrice = ($size ? $level->prices->firstWhere('size_class', $size) : null) ?? $level->prices->sortBy('price_pence')->first(); @endphp
+                                                <span class="chip">{{ $level->levelLabel() }} · {{ $size && $level->prices->firstWhere('size_class', $size) ? '' : 'from ' }}{{ Format::money($levelPrice?->price_pence) }}</span>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
                                 <div class="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end">
                                     @if ($yours)

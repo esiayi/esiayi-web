@@ -33,7 +33,8 @@ final class Quote
         $addOnIds = array_values(array_unique(array_map('intval', $addOnIds)));
 
         if ($addOnIds !== []) {
-            $addOns = $service->addOns()->where('add_ons.is_active', true)->whereIn('add_ons.id', $addOnIds)->orderBy('add_ons.id')->get();
+            // Levels share the add-ons of their base service.
+            $addOns = ($service->parent_service_id ? $service->parent : $service)->addOns()->where('add_ons.is_active', true)->whereIn('add_ons.id', $addOnIds)->orderBy('add_ons.id')->get();
 
             if ($addOns->count() !== count($addOnIds)) {
                 throw new BookingNotAllowed('One of those extras is no longer available.');

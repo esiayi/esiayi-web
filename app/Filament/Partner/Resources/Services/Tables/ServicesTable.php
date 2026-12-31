@@ -16,7 +16,7 @@ class ServicesTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('category')->withMin('prices', 'price_pence')->withCount('prices'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('parent_service_id')->with('category')->withMin('prices', 'price_pence')->withCount(['prices', 'levels']))
             ->columns([
                 TextColumn::make('name')
                     ->searchable(),
@@ -30,6 +30,9 @@ class ServicesTable
                     ->formatStateUsing(fn (?int $state) => Money::format($state)),
                 TextColumn::make('prices_count')
                     ->label('Car sizes'),
+                TextColumn::make('levels_count')
+                    ->label('Levels')
+                    ->formatStateUsing(fn (int $state) => $state + 1),
                 IconColumn::make('is_active')
                     ->label('Bookable')
                     ->boolean(),

@@ -68,6 +68,8 @@ class LocalDemoSeeder extends Seeder
         ]);
         $this->prices($valet, [[SizeClass::Small, 8500, 150], [SizeClass::Medium, 9500, 180], [SizeClass::Large, 11000, 210], [SizeClass::ExtraLarge, 12500, 240]]);
         $valet->addOns()->attach([$petHair->id, $odour->id]);
+        $advanced = $valet->levels()->create(['level_name' => 'Advanced', 'description' => 'Everything in the full valet, plus a one-stage machine polish and a hand-applied wax.']);
+        $this->prices($advanced, [[SizeClass::Small, 13500, 240], [SizeClass::Medium, 14500, 270], [SizeClass::Large, 16000, 300], [SizeClass::ExtraLarge, 17500, 330]]);
 
         $wash = $bright->services()->create([
             'service_category_id' => $category('exterior-wash'), 'name' => 'Exterior wash and dry', 'mode' => ServiceMode::Mobile,

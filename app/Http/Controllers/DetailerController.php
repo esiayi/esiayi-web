@@ -15,7 +15,10 @@ class DetailerController
         abort_unless($business->isBookable(), 404);
 
         $business->load([
-            'services' => fn ($q) => $q->where('is_active', true)->has('prices')->with(['category', 'prices', 'addOns' => fn ($q) => $q->where('add_ons.is_active', true)])->orderBy('name'),
+            'services' => fn ($q) => $q->whereNull('parent_service_id')->where('is_active', true)->has('prices')->orderBy('name')->with([
+                'category', 'prices', 'addOns' => fn ($q) => $q->where('add_ons.is_active', true),
+                'levels' => fn ($q) => $q->where('is_active', true)->has('prices')->with('prices'),
+            ]),
         ]);
 
         $reviews = $business->reviews()->visible();
