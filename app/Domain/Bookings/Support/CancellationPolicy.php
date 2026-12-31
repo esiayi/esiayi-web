@@ -27,8 +27,20 @@ final class CancellationPolicy
 
     public static function describe(Booking $booking): string
     {
-        $percent = config('bookings.cancellation.late_refund_percent');
+        return self::describeFor($booking->starts_at);
+    }
 
-        return 'Free to cancel until '.Format::when(self::freeUntil($booking)).". After that you get {$percent}% back.";
+    /** The same wording before a booking exists, for the time a customer is about to hold. */
+    public static function describeFor(CarbonImmutable $startsAt): string
+    {
+        $hours = config('bookings.cancellation.full_refund_until_hours_before');
+        $percent = config('bookings.cancellation.late_refund_percent');
+        $freeUntil = $startsAt->subHours($hours);
+
+        if (now()->lessThan($freeUntil)) {
+            return 'Free to cancel until '.Format::when($freeUntil).". After that you get {$percent}% back.";
+        }
+
+        return "It starts within {$hours} hours, so cancelling gets you {$percent}% back.";
     }
 }

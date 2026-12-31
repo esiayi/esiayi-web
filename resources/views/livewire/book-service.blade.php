@@ -229,6 +229,9 @@
                     <span wire:loading wire:target="hold">Holding…</span>
                 </button>
                 <p class="mt-3 text-center text-sm text-zinc-500">We keep it for {{ config('bookings.hold_minutes') }} minutes while you pay.</p>
+                @if ($startsAt)
+                    <p class="mt-1 text-center text-sm text-zinc-500">{{ App\Domain\Bookings\Support\CancellationPolicy::describeFor(CarbonImmutable::parse($startsAt)) }}</p>
+                @endif
             </div>
         </aside>
     </div>

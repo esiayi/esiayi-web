@@ -35,7 +35,9 @@ it('shows the payment form for a held booking', function () {
 
     Livewire::test(PayForBooking::class, ['booking' => $booking])
         ->assertSet('clientSecret', fn ($secret) => str_starts_with($secret, 'pi_'))
-        ->assertSee('Pay now');
+        ->assertSee('Pay now')
+        // The customer's own details, so Stripe doesn't guess the country or ask for them again.
+        ->assertViewHas('billingDetails', fn (array $details) => $details['address']['country'] === 'GB' && $details['email'] === $customer->email);
     $this->get(route('bookings.show', $booking))->assertOk()->assertSeeText('Pay £60');
 });
 

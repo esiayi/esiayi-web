@@ -57,6 +57,15 @@ it('explains the policy on the booking page', function () {
         ->assertSee('Free to cancel until Mon 1 Mar, 10:00. After that you get 50% back.');
 });
 
+it("doesn't offer a free cancellation that has already run out", function () {
+    [$booking] = paidBooking();
+    atLondonTime('2027-03-01 12:00');
+
+    $this->actingAs($booking->customer)->get(route('bookings.show', $booking))
+        ->assertSee('It starts within 24 hours, so cancelling gets you 50% back.', false)
+        ->assertDontSee('Free to cancel until');
+});
+
 it('reminds both sides the day before and two hours before, once each', function () {
     [$booking] = paidBooking();
 

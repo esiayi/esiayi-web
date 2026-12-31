@@ -40,12 +40,14 @@ class PayForBooking extends Component
 
     public function render(StripeGateway $stripe)
     {
-        $booking = Booking::findOrFail($this->bookingId);
+        $booking = Booking::with('customer')->findOrFail($this->bookingId);
 
         return view('livewire.pay-for-booking', [
             'publishableKey' => $stripe->publishableKey(),
             'returnUrl' => route('bookings.return', $booking),
             'withCar' => $booking->rental()->exists(),
+            // Stripe guesses the country from the visitor's location, and asks again for details we already have.
+            'billingDetails' => ['name' => $booking->customer->name, 'email' => $booking->customer->email, 'address' => ['country' => 'GB']],
         ]);
     }
 }

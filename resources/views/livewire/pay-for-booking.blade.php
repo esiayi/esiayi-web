@@ -18,9 +18,9 @@
                     this.stripe = window.Stripe(@js($publishableKey));
                     this.elements = this.stripe.elements({
                         clientSecret: @js($clientSecret),
-                        appearance: { theme: 'stripe', variables: { colorPrimary: '#18181b', borderRadius: '8px', fontFamily: 'Instrument Sans, system-ui, sans-serif' } },
+                        appearance: { theme: 'stripe', variables: { colorPrimary: '#0369a1', colorText: '#0a0c10', borderRadius: '12px', fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif' } },
                     });
-                    this.elements.create('payment', { layout: 'tabs' }).mount(this.$refs.element);
+                    this.elements.create('payment', { layout: 'tabs', defaultValues: { billingDetails: @js($billingDetails) } }).mount(this.$refs.element);
                 },
                 async pay() {
                     this.paying = true; this.error = null;
