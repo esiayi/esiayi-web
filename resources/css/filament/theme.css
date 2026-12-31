@@ -2,63 +2,656 @@
 @import '../../../vendor/filament/filament/resources/css/theme.css';
 
 @source '../../../app/Filament/**/*.php';
+@source '../../../app/Providers/Filament/**/*.php';
 @source '../../../resources/views/filament/**/*.blade.php';
 @source '../../../resources/views/livewire/booking-chat.blade.php';
 
+/*
+ * The sidebar is always night-dark, like the public site's hero, so everything inside it
+ * uses Filament's dark styles whatever the page's theme is.
+ */
+@custom-variant dark (&:where(.dark, .dark *, .fi-sidebar, .fi-sidebar *));
+
 @theme {
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-    --color-brand: #0ba3fa;
-    --color-night: #05070a;
+    --color-brand: #0a84d6;
+    --color-brand-bright: #3aa8ff;
+    --color-night: #07090c;
+    --color-night-2: #0e1218;
+    --color-canvas: #f5f6f8;
 }
 
-/* Light by default: a soft grey page so white cards stand out, as on the customer site. */
-.fi-body {
-    background-color: #f4f5f7;
+:root {
+    --esy-line: rgb(10 12 16 / 0.075);
+    --esy-line-strong: rgb(10 12 16 / 0.12);
+    --esy-card-shadow: 0 1px 2px rgb(10 12 16 / 0.03);
+    --esy-card-shadow-hover: 0 1px 2px rgb(10 12 16 / 0.05), 0 8px 24px -6px rgb(10 12 16 / 0.1);
+    --esy-radius-card: 0.75rem;
+    --esy-radius-control: 0.625rem;
 }
+
+.dark {
+    --esy-line: rgb(255 255 255 / 0.07);
+    --esy-line-strong: rgb(255 255 255 / 0.12);
+    --esy-card-shadow: 0 0 0 1px rgb(255 255 255 / 0.02);
+    --esy-card-shadow-hover: 0 0 0 1px rgb(255 255 255 / 0.04), 0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+
+/* ---------- Page ---------- */
+
+/* Full page loads (signing in, switching portal) cross-fade instead of blinking. */
+@view-transition {
+    navigation: auto;
+}
+
+html,
+.fi-body {
+    background-color: var(--color-canvas);
+}
+html.dark,
 .dark .fi-body {
     background-color: var(--color-night);
 }
+.fi-body {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+.fi-main {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}
+@media (min-width: 1024px) {
+    .fi-main {
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+    }
+}
 
-.fi-topbar,
-.fi-topbar-ctn > nav {
-    box-shadow: none;
-    border-bottom: 1px solid rgb(10 12 16 / 0.06);
+/*
+ * Filament hides the page content until its JavaScript has started, then fades it in, which shows an
+ * empty page for a moment on every visit. Show the content straight away instead.
+ */
+.fi-body .fi-main-ctn {
+    opacity: 1;
+    transition: none;
 }
-.dark .fi-topbar,
-.dark .fi-topbar-ctn > nav {
-    border-bottom-color: rgb(255 255 255 / 0.06);
-}
+
+/* ---------- Sidebar ---------- */
 
 .fi-sidebar {
-    background-color: white;
-    border-inline-end: 1px solid rgb(10 12 16 / 0.06);
+    background-color: var(--color-night);
+    background-image:
+        radial-gradient(120% 50% at 0% 0%, rgb(58 168 255 / 0.13), transparent 60%),
+        linear-gradient(180deg, rgb(255 255 255 / 0.015), transparent 30%);
+    border-inline-end: 1px solid rgb(255 255 255 / 0.06);
+    color: rgb(228 228 231);
 }
-.dark .fi-sidebar {
-    background-color: #0a0c10;
-    border-inline-end-color: rgb(255 255 255 / 0.06);
+@media (min-width: 1024px) {
+    .fi-sidebar,
+    .dark .fi-sidebar {
+        background-color: var(--color-night);
+    }
+}
+.fi-sidebar-header {
+    height: 4.25rem;
+}
+.fi-sidebar-header .fi-logo {
+    margin-inline-start: 0.5rem;
+}
+.fi-sidebar-nav {
+    padding: 1rem 1rem 1.5rem;
+    gap: 1.5rem;
+}
+.fi-sidebar-nav-groups {
+    margin-inline: 0;
+    gap: 1.25rem;
+}
+.fi-sidebar-group-btn {
+    padding: 0 0.625rem 0.25rem;
+}
+.fi-sidebar-group-label {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    color: rgb(113 113 122);
+}
+.fi-sidebar-group-btn .fi-icon {
+    color: rgb(82 82 91);
+}
+.fi-sidebar-group-items {
+    gap: 0.125rem;
+}
+.fi-sidebar-item-btn {
+    padding: 0.4375rem 0.625rem;
+    border-radius: 0.5rem;
+    gap: 0.6875rem;
+}
+.fi-sidebar-item-btn > .fi-icon {
+    color: rgb(113 113 122);
+    width: 1.125rem;
+    height: 1.125rem;
+    transition: color 120ms;
+}
+.fi-sidebar-item-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgb(161 161 170);
+    transition: color 120ms;
+}
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover {
+    background-color: rgb(255 255 255 / 0.05);
+}
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover > .fi-sidebar-item-label {
+    color: white;
+}
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover > .fi-icon {
+    color: rgb(212 212 216);
 }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-    background-color: rgb(11 163 250 / 0.1);
+    background-color: rgb(255 255 255 / 0.08);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label {
+    color: white;
+}
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: var(--color-brand-bright);
+}
+.fi-sidebar-item-btn .fi-badge {
+    border-radius: 9999px;
+    padding: 0 0.4375rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.fi-sidebar-header-controls {
+    padding-inline: 0.75rem;
+    gap: 0.5rem;
+}
+.fi-sidebar-header-controls::after {
+    display: none;
+}
+.fi-sidebar .fi-input-wrp {
+    background-color: rgb(255 255 255 / 0.05);
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.fi-sidebar .fi-input-wrp:focus-within {
+    box-shadow: inset 0 0 0 1px rgb(58 168 255 / 0.6), 0 0 0 3px rgb(58 168 255 / 0.15);
+}
+.fi-sidebar .fi-global-search-field {
+    position: relative;
+}
+.fi-sidebar .fi-global-search-field::after {
+    content: '⌘K';
+    position: absolute;
+    inset-inline-end: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgb(113 113 122);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.3125rem;
+    padding: 0.0625rem 0.3125rem;
+    pointer-events: none;
+}
+.fi-sidebar .fi-global-search-field:focus-within::after {
+    display: none;
+}
+.fi-sidebar-footer {
+    margin-inline: 0.75rem;
+    border-top-color: rgb(255 255 255 / 0.06);
+}
+.fi-sidebar .fi-user-menu-trigger,
+.fi-sidebar .fi-tenant-menu-trigger {
+    border-radius: 0.625rem;
+}
+.fi-sidebar .fi-tenant-menu-trigger {
+    background-color: rgb(255 255 255 / 0.04);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.fi-sidebar .fi-tenant-menu-trigger:hover {
+    background-color: rgb(255 255 255 / 0.07);
+}
+.fi-sidebar .fi-dropdown-panel {
+    background-color: #12161d;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+}
+.fi-sidebar-close-overlay {
+    background-color: rgb(7 9 12 / 0.6);
+    backdrop-filter: blur(2px);
 }
 
+/* The mobile menu button floats over the page when there is no top bar. */
+@media (min-width: 1024px) {
+    .fi-layout-sidebar-toggle-btn-ctn {
+        display: none;
+    }
+}
+.fi-layout-sidebar-toggle-btn-ctn {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 0.75rem 1rem;
+    background-color: rgb(245 246 248 / 0.85);
+    backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--esy-line);
+}
+.dark .fi-layout-sidebar-toggle-btn-ctn {
+    background-color: rgb(7 9 12 / 0.85);
+}
+@media (max-width: 1023.98px) {
+    .fi-layout-sidebar-toggle-btn-ctn {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+}
+.fi-layout-sidebar-toggle-btn-ctn::after {
+    content: 'ESIAYI';
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.375rem;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: rgb(9 9 11);
+}
+.dark .fi-layout-sidebar-toggle-btn-ctn::after {
+    color: white;
+}
+
+/* ---------- Page header ---------- */
+
+.fi-header {
+    gap: 1rem;
+}
 .fi-header-heading {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: rgb(9 9 11);
+}
+.dark .fi-header-heading {
+    color: white;
+}
+.fi-header-subheading {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: rgb(113 113 122);
+}
+.fi-breadcrumbs {
+    margin-bottom: 0.25rem;
+}
+/* A list is already the top of its section; "Bookings > List" says nothing. */
+.fi-resource-list-records-page .fi-breadcrumbs {
+    display: none;
+}
+.fi-breadcrumbs-item-label {
+    font-size: 0.8125rem;
+}
+
+/* ---------- Cards: sections, tables, widgets, modals ---------- */
+
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-wi-chart .fi-section,
+.fi-fo-tabs:not(.fi-contained),
+.fi-sc-tabs:not(.fi-contained) {
+    border-radius: var(--esy-radius-card);
+    box-shadow: var(--esy-card-shadow);
+    --tw-ring-color: var(--esy-line);
+    border: 1px solid var(--esy-line);
+}
+.fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    --tw-ring-shadow: 0 0 #0000;
+}
+.dark .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: var(--color-night-2);
+}
+.fi-section-header-heading {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.fi-section-header-description {
+    font-size: 0.8125rem;
+}
+.fi-modal-window {
+    border-radius: 1.25rem;
+}
+.fi-modal-heading {
+    letter-spacing: -0.015em;
+}
+
+/* ---------- Tables ---------- */
+
+.fi-ta-ctn .fi-ta-header-toolbar {
+    padding-block: 0.75rem;
+}
+.fi-ta-header-cell {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgb(113 113 122);
+    background-color: rgb(250 250 251);
+}
+.dark .fi-ta-header-cell {
+    color: rgb(161 161 170);
+    background-color: rgb(255 255 255 / 0.02);
+}
+.fi-ta-header-cell-sort-btn {
+    font-weight: 500;
+}
+.fi-ta-table {
+    font-variant-numeric: tabular-nums;
+}
+.fi-ta-table > tbody > tr {
+    border-color: var(--esy-line);
+}
+.fi-ta-row.fi-clickable:hover {
+    background-color: rgb(10 132 214 / 0.035);
+}
+.dark .fi-ta-row.fi-clickable:hover {
+    background-color: rgb(255 255 255 / 0.03);
+}
+@media (min-width: 640px) {
+    .fi-ta-text-item-label,
+    .fi-ta-text-description {
+        font-size: 0.8125rem;
+    }
+}
+.fi-ta-empty-state {
+    padding-block: 4rem;
+}
+.fi-ta-empty-state-icon-bg {
+    background-color: rgb(10 132 214 / 0.08);
+    box-shadow: 0 0 0 8px rgb(10 132 214 / 0.04);
+}
+.fi-ta-empty-state-icon-bg .fi-icon {
+    color: var(--color-brand);
+}
+.fi-ta-empty-state-heading {
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Badges: a soft pill with a status dot ---------- */
+
+.fi-badge {
+    border-radius: 9999px;
+    padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
+    font-weight: 550;
+    gap: 0.375rem;
+}
+.fi-badge:not(:has(.fi-icon)):not(:has(.fi-badge-delete-btn))::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+/* ---------- Tabs above lists ---------- */
+
+.fi-tabs:not(.fi-contained) {
+    border-radius: 0.875rem;
+    padding: 0.3125rem;
+    gap: 0.125rem;
+    box-shadow: var(--esy-card-shadow);
+    --tw-ring-color: var(--esy-line);
+    margin-inline: 0;
+}
+.fi-tabs-item {
+    border-radius: 0.625rem;
+    padding: 0.4375rem 0.875rem;
+}
+.fi-tabs-item.fi-active {
+    background-color: rgb(9 9 11);
+}
+.fi-tabs-item.fi-active .fi-tabs-item-label,
+.fi-tabs-item.fi-active > .fi-icon {
+    color: white;
+}
+.fi-tabs-item.fi-active .fi-badge {
+    background-color: rgb(255 255 255 / 0.16);
+    color: white;
+    --tw-ring-color: transparent;
+}
+.dark .fi-tabs-item.fi-active {
+    background-color: white;
+}
+.dark .fi-tabs-item.fi-active .fi-tabs-item-label,
+.dark .fi-tabs-item.fi-active > .fi-icon {
+    color: rgb(9 9 11);
+}
+.fi-tabs-item .fi-badge::before,
+.fi-sidebar .fi-badge::before,
+.fi-badge.fi-size-xs::before {
+    display: none;
+}
+
+/* ---------- Buttons and inputs ---------- */
+
+.fi-btn {
+    border-radius: var(--esy-radius-control);
+    font-weight: 550;
+}
+.fi-btn.fi-color:not(.fi-outlined):not(.fi-color-gray) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(10 12 16 / 0.18);
+}
+/* The main button is near-black, as on the public site; blue is kept for links, focus and live things. */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    --bg: #18181b;
+    --hover-bg: #27272a;
+    --text: white;
+    --hover-text: white;
+    background-color: #18181b;
+    color: white;
+}
+.fi-btn.fi-color-primary:not(.fi-outlined):hover {
+    background-color: #2c2c31;
+}
+.dark .fi-btn.fi-color-primary:not(.fi-outlined) {
+    background-color: white;
+    color: #09090b;
+}
+.dark .fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon {
+    color: #09090b;
+}
+.fi-btn.fi-color-primary:not(.fi-outlined) .fi-icon {
+    color: white;
+}
+.fi-btn.fi-color-gray:not(.fi-outlined) {
+    box-shadow: var(--esy-card-shadow);
+    --tw-ring-color: var(--esy-line-strong);
+}
+.fi-input-wrp {
+    border-radius: var(--esy-radius-control);
+}
+.fi-icon-btn {
+    border-radius: 0.5rem;
+}
+
+/* ---------- Stats widgets (Filament's own) ---------- */
+
+.fi-wi-stats-overview-stat-value {
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Sign-in pages ---------- */
+
+.fi-simple-layout {
+    background-color: var(--color-night);
+    background-image:
+        radial-gradient(60% 50% at 50% 0%, rgb(58 168 255 / 0.22), transparent 70%),
+        radial-gradient(40% 40% at 100% 100%, rgb(58 168 255 / 0.08), transparent 70%);
+}
+.fi-simple-main {
+    border-radius: 1.5rem;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 80px -20px rgb(0 0 0 / 0.8);
+}
+.fi-simple-layout .fi-simple-header-heading {
+    letter-spacing: -0.025em;
+    font-weight: 650;
+}
+
+/* ---------- Shared ESIAYI pieces used by our own views ---------- */
+
+.esy-card {
+    border-radius: var(--esy-radius-card);
+    background-color: white;
+    border: 1px solid var(--esy-line);
+    box-shadow: var(--esy-card-shadow);
+}
+.dark .esy-card {
+    background-color: var(--color-night-2);
+}
+.esy-card-link {
+    transition: box-shadow 160ms, transform 160ms, border-color 160ms;
+}
+.esy-card-link:hover {
+    box-shadow: var(--esy-card-shadow-hover);
+    border-color: var(--esy-line-strong);
+}
+.esy-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    color: white;
+    background-color: var(--color-night);
+    background-image:
+        radial-gradient(70% 120% at 100% 0%, rgb(58 168 255 / 0.32), transparent 60%),
+        radial-gradient(50% 80% at 0% 100%, rgb(58 168 255 / 0.1), transparent 70%);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 20px 50px -24px rgb(7 9 12 / 0.7);
+}
+.esy-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(80% 100% at 100% 0%, black, transparent 75%);
+    pointer-events: none;
+}
+.esy-display {
     font-family: var(--font-display);
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.01em;
-    font-size: 2.25rem;
-    line-height: 1;
+    letter-spacing: 0.005em;
+    line-height: 0.95;
+}
+.esy-label {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    color: rgb(113 113 122);
+}
+.esy-num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
 }
 
-.fi-section,
-.fi-ta-ctn,
-.fi-wi-stats-overview-stat {
-    border-radius: 1rem;
-    box-shadow: 0 1px 2px rgb(10 12 16 / 0.04), 0 8px 24px rgb(10 12 16 / 0.04);
-}
-
-.fi-wi-stats-overview-stat-value {
+/* A UK number plate. */
+.esy-plate {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    border-radius: 0.3125rem;
+    background-color: #ffd60a;
+    color: #0b0b0b;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 1px rgb(0 0 0 / 0.08);
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+.esy-plate::before {
+    content: 'UK';
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0.1875rem 0.125rem;
+    background-color: #1b4db3;
+    color: #ffd60a;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.4375rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.esy-plate > span {
+    padding: 0.25rem 0.4375rem 0.1875rem;
+}
+.esy-plate-lg {
+    font-size: 1.375rem;
+    border-radius: 0.4375rem;
+}
+.esy-plate-lg::before {
+    font-size: 0.5625rem;
+    padding: 0 0.3125rem 0.25rem;
+}
+.esy-plate-lg > span {
+    padding: 0.375rem 0.625rem 0.3125rem;
+}
+
+/* Initials avatar; the colour comes from the name. */
+.esy-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    font-weight: 600;
+    color: white;
     letter-spacing: 0.01em;
+}
+
+/* Status dot that pulses for live things. */
+.esy-live {
+    position: relative;
+    display: inline-flex;
+    width: 0.5rem;
+    height: 0.5rem;
+}
+.esy-live::before,
+.esy-live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background-color: #34d399;
+}
+.esy-live::before {
+    animation: esy-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+    opacity: 0.6;
+}
+@keyframes esy-ping {
+    75%,
+    100% {
+        transform: scale(2.4);
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .esy-live::before {
+        animation: none;
+    }
 }

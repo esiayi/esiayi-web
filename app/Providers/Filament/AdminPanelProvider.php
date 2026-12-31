@@ -2,16 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dashboard;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -23,7 +21,7 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        return PortalLook::apply($panel, 'admin')
             ->default()
             ->id('admin')
             ->path('admin')
@@ -34,16 +32,6 @@ class AdminPanelProvider extends PanelProvider
                 [AppAuthentication::make()->recoverable()->brandName('ESIAYI')],
                 isRequired: fn () => ! app()->isLocal(),
             )
-            ->brandName('ESIAYI admin')
-            ->brandLogo(fn () => view('filament.brand', ['label' => 'admin']))
-            ->brandLogoHeight('2rem')
-            ->colors([
-                'primary' => Color::hex('#0875b4'),
-                'gray' => Color::Zinc,
-            ])
-            ->viteTheme('resources/css/filament/theme.css')
-            ->defaultThemeMode(ThemeMode::Light)
-            ->sidebarCollapsibleOnDesktop()
             ->navigationGroups(['Marketplace', 'Courtesy cars', 'Settings'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -52,7 +40,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([])
-            ->favicon(asset('favicon.svg'))
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
