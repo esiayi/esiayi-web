@@ -39,29 +39,35 @@ class AddOnResource extends Resource
     {
         return $schema
             ->columns(2)
-            ->components([
-                TextInput::make('name')
-                    ->placeholder('Pet hair removal')
-                    ->required()
-                    ->maxLength(120)
-                    ->columnSpanFull(),
-                Money::input('price_pence'),
-                TextInput::make('duration_min')
-                    ->label('Extra time')
-                    ->numeric()
-                    ->suffix('min')
-                    ->step(5)
-                    ->minValue(0)
-                    ->maxValue(480)
-                    ->default(15)
-                    ->required(),
-                Textarea::make('description')
-                    ->rows(2)
-                    ->columnSpanFull(),
-                Toggle::make('is_active')
-                    ->label('Offered')
-                    ->default(true),
-            ]);
+            ->components(self::fields());
+    }
+
+    /** The add-on fields, shared with the "create add-on" option inside the service form. */
+    public static function fields(): array
+    {
+        return [
+            TextInput::make('name')
+                ->placeholder('Pet hair removal')
+                ->required()
+                ->maxLength(120)
+                ->columnSpanFull(),
+            Money::input('price_pence'),
+            TextInput::make('duration_min')
+                ->label('Extra time')
+                ->numeric()
+                ->suffix('min')
+                ->step(5)
+                ->minValue(0)
+                ->maxValue(480)
+                ->default(15)
+                ->required(),
+            Textarea::make('description')
+                ->rows(2)
+                ->columnSpanFull(),
+            Toggle::make('is_active')
+                ->label('Offered')
+                ->default(true),
+        ];
     }
 
     public static function table(Table $table): Table

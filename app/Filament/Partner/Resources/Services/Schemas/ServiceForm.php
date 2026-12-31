@@ -4,9 +4,10 @@ namespace App\Filament\Partner\Resources\Services\Schemas;
 
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Catalogue\Enums\SizeClass;
+use App\Domain\Catalogue\Models\AddOn;
+use App\Filament\Partner\Resources\AddOns\AddOnResource;
 use App\Filament\Support\Money;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -81,12 +82,18 @@ class ServiceForm
                     ]),
                 Section::make('Add-ons customers can choose')
                     ->columnSpanFull()
+                    ->description('Extras customers can tick when they book this service, such as pet hair removal. Pick ones you already offer or create a new one here.')
                     ->schema([
-                        CheckboxList::make('addOns')
+                        Select::make('addOns')
                             ->hiddenLabel()
-                            ->relationship('addOns', 'name', fn (Builder $query) => $query->whereBelongsTo(Filament::getTenant(), 'business')->where('is_active', true))
-                            ->columns(2)
-                            ->noSearchResultsMessage('No add-ons yet. Create them under Add-ons.'),
+                            ->multiple()
+                            ->preload()
+                            ->relationship('addOns', 'name', fn (Builder $query) => $query->whereBelongsTo(Filament::getTenant(), 'business')->where('is_active', true)->orderBy('name'))
+                            ->getOptionLabelFromRecordUsing(fn (AddOn $record) => "{$record->name} (+".Money::format($record->price_pence).", {$record->duration_min} min)")
+                            ->placeholder('Choose add-ons')
+                            ->createOptionForm(AddOnResource::fields())
+                            ->createOptionModalHeading('New add-on')
+                            ->createOptionUsing(fn (array $data) => AddOn::create([...$data, 'detailer_business_id' => Filament::getTenant()->getKey()])->getKey()),
                     ]),
             ]);
     }

@@ -7,6 +7,7 @@ use App\Domain\Catalogue\Models\ServiceCategory;
 use App\Filament\Partner\Resources\Services\Pages\CreateService;
 use App\Filament\Partner\Resources\Services\Pages\ListServices;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Livewire\Livewire;
 
@@ -80,4 +81,20 @@ it("never shows one detailer another detailer's services", function () {
         ->assertCanNotSeeTableRecords([$theirs]);
 
     $this->get("/partner/{$business->slug}/services/{$theirs->id}/edit")->assertNotFound();
+});
+
+it('lets a detailer create an add-on while setting up a service and attaches it', function () {
+    $business = actingAsDetailer();
+
+    Livewire::test(CreateService::class)
+        ->fillForm(serviceData())
+        ->callAction(TestAction::make('createOption')->schemaComponent('addOns', 'form'), ['name' => 'Pet hair removal', 'price_pence' => '15', 'duration_min' => 20, 'is_active' => true])
+        ->assertHasNoFormErrors()
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $service = $business->services()->with('addOns')->sole();
+    expect($service->addOns->pluck('name')->all())->toBe(['Pet hair removal'])
+        ->and($service->addOns->first()->price_pence)->toBe(1500)
+        ->and($service->addOns->first()->detailer_business_id)->toBe($business->id);
 });
