@@ -5,9 +5,12 @@ namespace App\Filament\Support;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Bookings\Actions\CancelBooking;
 use App\Domain\Bookings\Actions\JobProgress;
+use App\Domain\Bookings\Actions\RequestSizeTopUp;
+use App\Domain\Bookings\Actions\WaiveSizeTopUp;
 use App\Domain\Bookings\Enums\BookingStatus;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Bookings\Models\JobPhoto;
+use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Payments\Actions\RefundPayment;
 use App\Support\Format;
 use Filament\Actions\Action;
@@ -23,7 +26,7 @@ final class BookingActions
     /** @return list<Action> */
     public static function forDetailer(): array
     {
-        return [self::onTheWay(), self::start(), self::complete(), self::detailerCancel()];
+        return [self::onTheWay(), self::biggerCar(), self::waiveTopUp(), self::start(), self::complete(), self::detailerCancel()];
     }
 
     /** @return list<Action> */
@@ -53,7 +56,7 @@ final class BookingActions
             ->label('Start')
             ->icon(Heroicon::OutlinedPlay)
             ->color('primary')
-            ->visible(fn (Booking $record) => $record->status === BookingStatus::Confirmed)
+            ->visible(fn (Booking $record) => $record->status === BookingStatus::Confirmed && ! $record->pendingTopUp())
             ->modalHeading('Start the job')
             ->modalDescription('Take photos of the car as you find it: all four sides and anything already damaged. They protect you and the customer if there\'s a dispute later.')
             ->modalSubmitActionLabel('Start the job')
@@ -67,6 +70,67 @@ final class BookingActions
                 }
             })
             ->after(fn (Booking $record) => $record->refresh());
+    }
+
+    public static function biggerCar(): Action
+    {
+        return Action::make('biggerCar')
+            ->label('Car is bigger')
+            ->icon(Heroicon::OutlinedArrowsPointingOut)
+            ->color('gray')
+            ->visible(fn (Booking $record) => $record->status === BookingStatus::Confirmed && ! $record->pendingTopUp())
+            ->modalHeading('The car is bigger than booked')
+            ->modalDescription(fn (Booking $record) => "Booked as {$record->size_class->label()}".($record->size_unsure ? ', and the customer wasn\'t sure' : '').'. Pick the real size and we\'ll ask the customer to pay the difference, worked out from your prices. You can start once they\'ve paid.')
+            ->modalSubmitActionLabel('Ask the customer to pay')
+            ->schema(fn (Booking $record) => [
+                Select::make('size')
+                    ->label('Real size')
+                    ->options(self::biggerSizes($record))
+                    ->required(),
+            ])
+            ->action(function (Booking $record, array $data, RequestSizeTopUp $request) {
+                try {
+                    $topUp = $request($record, SizeClass::from($data['size']), auth()->user());
+                    Notification::make()->success()->title('We\'ve asked the customer to pay '.Format::money($topUp->amount_pence))->body('You can start once they\'ve paid. We\'ll email you.')->send();
+                } catch (\DomainException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+                }
+            })
+            ->after(fn (Booking $record) => $record->refresh());
+    }
+
+    public static function waiveTopUp(): Action
+    {
+        return Action::make('waiveTopUp')
+            ->label('Do it at the booked price')
+            ->icon(Heroicon::OutlinedHandThumbUp)
+            ->color('gray')
+            ->visible(fn (Booking $record) => $record->pendingTopUp() !== null)
+            ->requiresConfirmation()
+            ->modalHeading('Do the job at the booked price?')
+            ->modalDescription(fn (Booking $record) => 'The customer won\'t need to pay the '.Format::money($record->pendingTopUp()->amount_pence).' difference, and you can start straight away.')
+            ->modalSubmitActionLabel('Yes, booked price')
+            ->action(fn (Booking $record, WaiveSizeTopUp $waive) => $waive($record->pendingTopUp()))
+            ->after(fn (Booking $record) => $record->refresh());
+    }
+
+    /** @return array<string, string> bigger sizes this service is priced for, with what the customer would pay on top */
+    private static function biggerSizes(Booking $record): array
+    {
+        $cases = SizeClass::cases();
+        $booked = array_search($record->size_class, $cases, true);
+
+        return collect(array_slice($cases, $booked + 1))
+            ->mapWithKeys(function (SizeClass $size) use ($record) {
+                try {
+                    $difference = RequestSizeTopUp::difference($record, $size);
+                } catch (\DomainException) {
+                    return [];
+                }
+
+                return $difference > 0 ? [$size->value => "{$size->label()} (customer pays ".Format::money($difference).' more)'] : [];
+            })
+            ->all();
     }
 
     public static function complete(): Action

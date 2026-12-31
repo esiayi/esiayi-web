@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Domain\Bookings\Actions\CancelBooking;
 use App\Domain\Bookings\Actions\ReportProblem;
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Enums\TopUpStatus;
 use App\Domain\Bookings\Models\Booking;
+use App\Domain\Bookings\Models\SizeTopUp;
 use App\Domain\Bookings\Support\CancellationPolicy;
 use App\Domain\Payments\Actions\SyncPaymentIntent;
+use App\Domain\Payments\Actions\SyncTopUpIntent;
 use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Reviews\Actions\LeaveReview;
 use App\Support\Format;
@@ -39,7 +42,7 @@ class BookingController
         abort_unless($booking->customer_id === $request->user()->id, 404);
 
         return view('bookings.show', [
-            'booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections']),
+            'booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections', 'topUps']),
             'moreServices' => $booking->business->services()->where('is_active', true)->whereKeyNot($booking->service_id)
                 ->has('prices')->with('prices')->orderBy('name')->limit(3)->get(),
         ]);
@@ -109,6 +112,19 @@ class BookingController
         };
 
         return redirect()->route('bookings.show', $booking)->with('status', $message);
+    }
+
+    public function topUpReturn(Request $request, Booking $booking, SizeTopUp $topUp, StripeGateway $stripe, SyncTopUpIntent $sync): RedirectResponse
+    {
+        abort_unless($booking->customer_id === $request->user()->id, 404);
+
+        if ($topUp->stripe_payment_intent_id) {
+            $sync($stripe->retrievePaymentIntent($topUp->stripe_payment_intent_id));
+        }
+
+        return redirect()->route('bookings.show', $booking)->with('status', $topUp->refresh()->status === TopUpStatus::Paid
+            ? "Paid. We've told {$booking->business->name} they can start."
+            : "We're still waiting for your bank to confirm the payment.");
     }
 
     public function release(Request $request, Booking $booking): RedirectResponse

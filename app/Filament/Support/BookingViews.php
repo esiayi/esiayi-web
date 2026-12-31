@@ -25,7 +25,7 @@ final class BookingViews
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->with(['customer', 'station', 'service', 'business', 'payment', 'payout'])
+                ->with(['customer', 'station', 'service', 'business', 'payment', 'payout', 'topUps'])
                 ->when(! $forStaff, fn (Builder $q) => $q->where('status', '!=', BookingStatus::Expired)))
             ->defaultSort('starts_at')
             ->columns(array_values(array_filter([

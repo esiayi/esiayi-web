@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/cars', ManageVehicles::class)->name('vehicles');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
+    Route::get('/bookings/{booking}/top-ups/{topUp}/return', [BookingController::class, 'topUpReturn'])->scopeBindings()->name('bookings.top-up-return');
     Route::get('/bookings/{booking}/calendar', CalendarController::class)->name('bookings.calendar');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');

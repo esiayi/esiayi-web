@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['registration', 'make', 'colour', 'year', 'size_class'])]
+#[Fillable(['registration', 'make', 'colour', 'year', 'size_class', 'size_unsure'])]
 class Vehicle extends Model
 {
     protected $table = 'customer_vehicles';
@@ -17,6 +17,7 @@ class Vehicle extends Model
     {
         return [
             'size_class' => SizeClass::class,
+            'size_unsure' => 'boolean',
             'year' => 'integer',
         ];
     }
@@ -34,6 +35,11 @@ class Vehicle extends Model
     }
 
     /** "Silver Ford, 2019". */
+    public function sizeLabel(): string
+    {
+        return $this->size_class->label().($this->size_unsure ? ' (not sure)' : '');
+    }
+
     public function description(): ?string
     {
         $text = trim(collect([ucfirst(strtolower((string) $this->colour)), $this->make ? ucwords(strtolower($this->make)) : null])->filter()->join(' '));

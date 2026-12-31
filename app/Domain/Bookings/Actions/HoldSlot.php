@@ -104,6 +104,7 @@ final class HoldSlot
                         'vehicle_registration' => $vehicle->registration,
                         'vehicle_description' => $vehicle->description(),
                         'size_class' => $vehicle->size_class,
+                        'size_unsure' => (bool) $vehicle->size_unsure,
                         'mode' => $mode,
                         'status' => BookingStatus::PendingPayment,
                         'starts_at' => $startsAt,

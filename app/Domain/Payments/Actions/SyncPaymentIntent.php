@@ -22,13 +22,15 @@ use Stripe\PaymentIntent;
  */
 final class SyncPaymentIntent
 {
-    public function __construct(private RefundPayment $refund) {}
+    public function __construct(private RefundPayment $refund, private SyncTopUpIntent $topUps) {}
 
     public function __invoke(PaymentIntent $intent): void
     {
         $payment = Payment::firstWhere('stripe_payment_intent_id', $intent->id);
 
         if ($payment === null) {
+            ($this->topUps)($intent);
+
             return;
         }
 

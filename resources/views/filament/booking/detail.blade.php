@@ -4,7 +4,8 @@
     use App\Support\Format;
 
     /** @var \App\Domain\Bookings\Models\Booking $booking */
-    $booking->loadMissing(['items', 'photos', 'events.actor', 'issues', 'review', 'payment', 'payout', 'customer', 'station', 'service', 'business']);
+    $booking->loadMissing(['items', 'photos', 'events.actor', 'issues', 'review', 'payment', 'payout', 'customer', 'station', 'service', 'business', 'topUps']);
+    $paidTopUps = $booking->topUps->where('status', App\Domain\Bookings\Enums\TopUpStatus::Paid);
 
     $cancelled = in_array($booking->status, [BookingStatus::CancelledByCustomer, BookingStatus::CancelledByDetailer, BookingStatus::Refunded, BookingStatus::Expired], true);
     $steps = array_values(array_filter([
@@ -85,6 +86,9 @@
                         <span class="rounded-md border border-yellow-500/40 bg-yellow-300 px-2 py-0.5 font-mono text-sm font-bold tracking-wider text-gray-950">{{ $booking->vehicle_registration }}</span>
                         <span class="text-gray-600 dark:text-gray-300">{{ collect([$booking->vehicle_description, $booking->size_class->label()])->filter()->join(' · ') }}</span>
                     </dd>
+                    @if ($booking->size_unsure)
+                        <dd class="mt-1 text-xs text-warning-600 dark:text-warning-400">The customer wasn't sure of the size. Check it when you see the car.</dd>
+                    @endif
                 </div>
                 <div>
                     <dt class="text-gray-500">Customer's notes</dt>
@@ -107,6 +111,24 @@
                 </tbody>
             </table>
         </x-filament::section>
+
+        @foreach ($booking->topUps as $topUp)
+            <x-filament::section heading="Bigger car">
+                <x-slot name="afterHeader">
+                    <x-filament::badge :color="match ($topUp->status->value) { 'paid' => 'success', 'pending' => 'warning', default => 'gray' }">{{ match ($topUp->status->value) { 'paid' => 'Paid', 'pending' => 'Waiting for the customer', default => 'Done at booked price' } }}</x-filament::badge>
+                </x-slot>
+                <p class="text-sm text-gray-950 dark:text-white">{{ $topUp->from_size->label() }} to {{ $topUp->to_size->label() }}: {{ Format::money($topUp->amount_pence) }} more{{ $topUp->requester ? ', asked by '.$topUp->requester->name : '' }}.</p>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                    @if ($topUp->status->value === 'pending')
+                        {{ $forStaff ? 'The job can\'t start until the customer pays or the detailer waives it.' : 'We\'ve emailed the customer. You can start once they\'ve paid, or do it at the booked price.' }}
+                    @elseif ($topUp->status->value === 'paid')
+                        Paid {{ Format::local($topUp->paid_at)->format('D j M, H:i') }}. {{ $share }} of it: {{ Format::money($topUp->detailer_share_pence) }}{{ $topUp->stripe_transfer_id ? ', paid out' : ', paid with the job' }}.
+                    @else
+                        Waived {{ Format::local($topUp->waived_at)->format('D j M, H:i') }}.
+                    @endif
+                </p>
+            </x-filament::section>
+        @endforeach
 
         @if ($booking->photos->isNotEmpty())
             <x-filament::section heading="Before and after">
@@ -204,6 +226,10 @@
                 @endif
                 <div class="flex justify-between gap-4"><dt class="text-gray-500">ESIAYI fee ({{ config('payments.fee_percent') }}%)</dt><dd class="text-gray-950 dark:text-white">{{ Format::money($booking->fee_pence) }}</dd></div>
                 <div class="flex justify-between gap-4 border-t border-gray-100 pt-2.5 font-semibold dark:border-white/5"><dt class="text-gray-950 dark:text-white">{{ $share }}</dt><dd class="text-gray-950 dark:text-white">{{ Format::money($booking->detailer_share_pence) }}</dd></div>
+                @if ($paidTopUps->isNotEmpty())
+                    <div class="flex justify-between gap-4"><dt class="text-gray-500">Bigger car, paid on top</dt><dd class="whitespace-nowrap text-gray-950 dark:text-white">+{{ Format::money($paidTopUps->sum('amount_pence')) }}</dd></div>
+                    <div class="flex justify-between gap-4 font-semibold"><dt class="text-gray-950 dark:text-white">{{ $share }} of it</dt><dd class="whitespace-nowrap text-gray-950 dark:text-white">{{ Format::money($paidTopUps->sum('detailer_share_pence')) }}</dd></div>
+                @endif
                 @if ($reversed)
                     <div class="flex justify-between gap-4"><dt class="text-gray-500">Taken back after a refund</dt><dd class="whitespace-nowrap text-gray-950 dark:text-white">−{{ Format::money($reversed) }}</dd></div>
                 @elseif (! $booking->payout && $expected < $booking->detailer_share_pence)

@@ -4,6 +4,7 @@ namespace App\Domain\Bookings\Actions;
 
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Enums\TopUpStatus;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Bookings\Notifications\DetailerOnTheWay;
 use App\Domain\Bookings\Notifications\JobCompleted;
@@ -34,6 +35,10 @@ final class JobProgress
     {
         if ($booking->starts_at->subMinutes(self::EARLIEST_START_MINUTES)->isFuture()) {
             throw new DomainException('You can start a job from an hour before its time.');
+        }
+
+        if ($booking->topUps()->where('status', TopUpStatus::Pending)->exists()) {
+            throw new DomainException('The customer hasn\'t paid the size difference yet. Wait for them to pay, or do the job at the booked price.');
         }
 
         DB::transaction(function () use ($booking, $actor, $photoPaths) {

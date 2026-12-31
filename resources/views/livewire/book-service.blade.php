@@ -57,7 +57,7 @@
                                 <input type="radio" wire:model.live="vehicleId" value="{{ $vehicle->id }}" class="mt-1 accent-ink" @disabled(! $priced)>
                                 <span class="flex-1 text-[15px]">
                                     <span class="block font-semibold tracking-wide">{{ $vehicle->registration }}</span>
-                                    <span class="block text-sm text-zinc-500">{{ collect([$vehicle->description(), $vehicle->size_class->label()])->filter()->join(' · ') }}</span>
+                                    <span class="block text-sm text-zinc-500">{{ collect([$vehicle->description(), $vehicle->sizeLabel()])->filter()->join(' · ') }}</span>
                                     <span class="mt-1 block text-sm {{ $priced ? 'font-semibold' : 'text-zinc-500' }}">{{ $priced ? Format::money($priced->price_pence).' · '.Format::duration($priced->duration_min) : 'Not a size they take' }}</span>
                                 </span>
                             </label>

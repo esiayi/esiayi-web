@@ -5,6 +5,7 @@ namespace App\Domain\Bookings\Models;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Enums\TopUpStatus;
 use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Catalogue\Models\Service;
 use App\Domain\Fleet\Enums\RentalStatus;
@@ -26,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'customer_id', 'detailer_business_id', 'station_id', 'service_id', 'customer_vehicle_id',
-    'vehicle_registration', 'vehicle_description', 'size_class', 'mode', 'status',
+    'vehicle_registration', 'vehicle_description', 'size_class', 'size_unsure', 'mode', 'status',
     'starts_at', 'ends_at', 'blocked_until', 'hold_expires_at', 'confirmed_at', 'on_the_way_at', 'started_at', 'completed_at',
     'reminded_day_before_at', 'reminded_soon_at', 'detailer_notes', 'duration_min', 'total_pence', 'fee_pence', 'detailer_share_pence',
     'address_line_1', 'address_line_2', 'town', 'postcode', 'latitude', 'longitude', 'customer_notes',
@@ -48,6 +49,7 @@ class Booking extends Model
             'status' => BookingStatus::class,
             'mode' => ServiceMode::class,
             'size_class' => SizeClass::class,
+            'size_unsure' => 'boolean',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'blocked_until' => 'immutable_datetime',
@@ -155,6 +157,17 @@ class Booking extends Model
     public function items(): HasMany
     {
         return $this->hasMany(BookingItem::class);
+    }
+
+    /** @return HasMany<SizeTopUp, $this> */
+    public function topUps(): HasMany
+    {
+        return $this->hasMany(SizeTopUp::class)->orderBy('id');
+    }
+
+    public function pendingTopUp(): ?SizeTopUp
+    {
+        return $this->topUps->firstWhere('status', TopUpStatus::Pending);
     }
 
     /** @return HasMany<BookingEvent, $this> */

@@ -35,6 +35,10 @@
                     <span class="text-[15px]"><span class="font-semibold">{{ $size->label() }}</span><span class="block text-sm text-zinc-500">{{ $size->examples() }}</span></span>
                 </label>
             @endforeach
+            <label class="option">
+                <input type="radio" wire:model="vehicleForm.sizeClass" value="{{ App\Livewire\Forms\VehicleForm::UNSURE }}" class="mt-1 accent-ink">
+                <span class="text-[15px]"><span class="font-semibold">Not sure</span><span class="block text-sm text-zinc-500">We'll price it as medium. The detailer checks the size when they see the car, and if it's bigger you pay the difference before they start.</span></span>
+            </label>
         </div>
         @error('vehicleForm.sizeClass') <p class="error">{{ $message }}</p> @enderror
     </fieldset>

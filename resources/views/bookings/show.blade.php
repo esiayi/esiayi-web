@@ -98,6 +98,18 @@
             <p class="mt-6 inline-flex rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold">{{ $booking->status->customerLabel() }}</p>
         @endif
 
+        @if ($topUp = $booking->pendingTopUp())
+            <section class="card mt-8 border-amber-300 p-6 shadow-[0_6px_24px_rgba(0,0,0,0.06)]">
+                <p class="eyebrow text-amber-700">Action needed</p>
+                <h2 class="mt-1 text-xl font-semibold">Your car is {{ strtolower($topUp->to_size->label()) }}, not {{ strtolower($topUp->from_size->label()) }}</h2>
+                <p class="mt-1 text-[15px] text-zinc-600">{{ $booking->business->name }} checked your car. Bigger cars take longer, so the job costs {{ Format::money($topUp->amount_pence) }} more. They'll start as soon as you've paid.</p>
+                <div class="mt-5">
+                    <livewire:pay-for-booking :booking="$booking" :top-up="$topUp" :key="'top-up-'.$topUp->id" />
+                </div>
+                <p class="mt-3 text-sm text-zinc-500">Think the size is wrong? <a href="mailto:{{ config('mail.from.address') }}?subject={{ rawurlencode('Car size on booking '.$booking->reference) }}" class="link">Tell us</a> before you pay.</p>
+            </section>
+        @endif
+
         @if ($paid && $live && ! $booking->completed_at)
             <div class="mt-6 flex flex-wrap gap-2">
                 <a href="{{ route('bookings.calendar', $booking) }}" class="btn btn-secondary btn-sm"><x-heroicon-m-calendar class="size-4" aria-hidden="true" /> Add to calendar</a>
@@ -141,7 +153,11 @@
                     @foreach ($booking->items as $item)
                         <tr><td class="px-5 pt-3 text-zinc-600">{{ $item->name }}</td><td class="px-5 pt-3 text-right">{{ Format::money($item->price_pence) }}</td></tr>
                     @endforeach
-                    <tr class="font-semibold"><td class="px-5 pt-4 pb-5">Total</td><td class="px-5 pt-4 pb-5 text-right">{{ Format::money($booking->total_pence) }}</td></tr>
+                    @php $paidTopUps = $booking->topUps->where('status', App\Domain\Bookings\Enums\TopUpStatus::Paid); @endphp
+                    @foreach ($paidTopUps as $paidTopUp)
+                        <tr><td class="px-5 pt-3 text-zinc-600">Bigger car ({{ $paidTopUp->from_size->label() }} to {{ $paidTopUp->to_size->label() }})</td><td class="px-5 pt-3 text-right">{{ Format::money($paidTopUp->amount_pence) }}</td></tr>
+                    @endforeach
+                    <tr class="font-semibold"><td class="px-5 pt-4 pb-5">Total</td><td class="px-5 pt-4 pb-5 text-right">{{ Format::money($booking->total_pence + $paidTopUps->sum('amount_pence')) }}</td></tr>
                     @if ($booking->payment?->refunded_pence)
                         <tr class="text-zinc-600"><td class="px-5 pb-5">Refunded</td><td class="px-5 pb-5 text-right">−{{ Format::money($booking->payment->refunded_pence) }}</td></tr>
                     @endif

@@ -3,6 +3,7 @@
 namespace App\Domain\Payments\Actions;
 
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Enums\TopUpStatus;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Payments\Enums\LedgerType;
 use App\Domain\Payments\Models\LedgerEntry;
@@ -73,6 +74,21 @@ final class PayDetailer
                 'amount_pence' => $amount,
             ]);
             LedgerEntry::record($booking, LedgerType::Transfer, $amount, $transfer->id);
+
+            // A paid size difference goes over as its own transfer, funded by its own charge.
+            foreach ($booking->topUps()->where('status', TopUpStatus::Paid)->whereNull('stripe_transfer_id')->lockForUpdate()->get() as $topUp) {
+                $topUpTransfer = $this->stripe->createTransfer([
+                    'amount' => $topUp->detailer_share_pence,
+                    'currency' => config('payments.currency'),
+                    'destination' => $booking->business->stripe_account_id,
+                    'source_transaction' => $topUp->stripe_charge_id,
+                    'transfer_group' => $booking->reference,
+                    'metadata' => ['booking_id' => $booking->id, 'reference' => $booking->reference, 'size_top_up_id' => $topUp->id],
+                ], IdempotencyKey::for($topUp, 'payout'));
+
+                $topUp->update(['stripe_transfer_id' => $topUpTransfer->id]);
+                LedgerEntry::record($booking, LedgerType::Transfer, $topUp->detailer_share_pence, $topUpTransfer->id);
+            }
             $booking->moveTo(BookingStatus::PaidOut, note: 'Paid '.Format::money($amount));
 
             return $payout;

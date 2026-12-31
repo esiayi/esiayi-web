@@ -20,7 +20,7 @@
         @forelse ($this->vehicles as $vehicle)
             <li class="flex items-center gap-4 py-4" wire:key="vehicle-{{ $vehicle->id }}">
                 <span class="rounded-md border-2 border-ink bg-amber-300 px-2 py-1 text-sm font-bold tracking-wider">{{ $vehicle->registration }}</span>
-                <span class="flex-1 text-[15px] text-zinc-600">{{ collect([$vehicle->description(), $vehicle->size_class->label()])->filter()->join(' · ') }}</span>
+                <span class="flex-1 text-[15px] text-zinc-600">{{ collect([$vehicle->description(), $vehicle->sizeLabel()])->filter()->join(' · ') }}</span>
                 <button wire:click="remove({{ $vehicle->id }})" wire:confirm="Remove {{ $vehicle->registration }}?" class="btn btn-ghost btn-sm text-zinc-500">Remove</button>
             </li>
         @empty
