@@ -265,6 +265,46 @@ html.dark,
     color: white;
 }
 
+/* A tab bar for detailers on phones, where the sidebar is out of reach. */
+.esy-bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 25;
+    display: flex;
+    padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom));
+    background-color: rgb(255 255 255 / 0.92);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-top: 1px solid var(--esy-line);
+}
+.dark .esy-bottom-nav {
+    background-color: rgb(14 18 24 / 0.92);
+}
+.esy-bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem 0;
+    border-radius: 0.625rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: rgb(113 113 122);
+    -webkit-tap-highlight-color: transparent;
+}
+.esy-bottom-nav-item.esy-active {
+    color: var(--color-brand);
+}
+.esy-bottom-nav-item:active {
+    background-color: rgb(10 12 16 / 0.04);
+}
+@media (max-width: 1023.98px) {
+    .fi-panel-partner .fi-main {
+        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+}
+
 /* ---------- Page header ---------- */
 
 .fi-header {

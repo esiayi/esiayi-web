@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Filament\Auth\EditProfile;
 use App\Filament\Partner\Pages\Auth\Register;
 use App\Filament\Partner\Pages\Dashboard;
 use App\Filament\Partner\Pages\Tenancy\EditBusinessProfile;
@@ -13,6 +14,7 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -31,6 +33,8 @@ class PartnerPanelProvider extends PanelProvider
             ->registration(Register::class)
             ->emailVerification()
             ->passwordReset()
+            ->profile(EditProfile::class)
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.partner.bottom-nav'))
             ->tenant(DetailerBusiness::class, slugAttribute: 'slug', ownershipRelationship: 'business')
             ->tenantRegistration(RegisterDetailerBusiness::class)
             ->tenantProfile(EditBusinessProfile::class)
