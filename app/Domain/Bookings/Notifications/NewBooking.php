@@ -20,7 +20,7 @@ class NewBooking extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -34,5 +34,12 @@ class NewBooking extends Notification implements ShouldQueue
             ->line("Car: {$b->vehicle_registration}, {$b->size_class->label()}.")
             ->line('You\'ll be paid '.Format::money($b->detailer_share_pence).' after the job.')
             ->action('Open your bookings', Filament::getPanel('partner')->getUrl($b->business));
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $b = $this->booking->loadMissing('service');
+
+        return 'ESIAYI: New booking. '.($b->service?->name ?? 'Job').', '.Format::when($b->starts_at).", {$b->vehicle_registration}. You get ".Format::money($b->detailer_share_pence).'.';
     }
 }

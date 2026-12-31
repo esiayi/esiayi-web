@@ -20,7 +20,8 @@ class BookingReminder extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // A text only for the two-hour reminder; the day before is an email.
+        return $this->soon ? ['mail', 'sms'] : ['mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -40,5 +41,17 @@ class BookingReminder extends Notification implements ShouldQueue
             ->subject("Reminder: {$b->business->name} {$when}")
             ->line("{$b->business->name} ".($b->mode === ServiceMode::Mobile ? 'comes to you' : 'expects you').' '.Format::when($b->starts_at).'.')
             ->action('See your booking', route('bookings.show', $b));
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $b = $this->booking->loadMissing(['business', 'service']);
+        $time = Format::local($b->starts_at)->format('H:i');
+
+        if ($this->forDetailer) {
+            return 'ESIAYI: '.($b->service?->name ?? 'Job')." at {$time}, {$b->vehicle_registration}, ".($b->mode === ServiceMode::Mobile ? $b->postcode : 'at your unit').'.';
+        }
+
+        return "ESIAYI: Reminder, {$b->business->name} ".($b->mode === ServiceMode::Mobile ? 'comes to you' : 'expects you')." at {$time}. ".route('bookings.show', $b);
     }
 }

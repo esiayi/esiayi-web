@@ -18,7 +18,7 @@ class BookingConfirmed extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -40,5 +40,12 @@ class BookingConfirmed extends Notification implements ShouldQueue
                 : 'You can cancel as the terms say.')
             ->action('See your booking', route('bookings.show', $b))
             ->line("Your reference is {$b->reference}.");
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $b = $this->booking->loadMissing('business');
+
+        return "ESIAYI: You're booked with {$b->business->name}, ".Format::when($b->starts_at).'. Details: '.route('bookings.show', $b);
     }
 }

@@ -18,7 +18,7 @@ class BookingCancelledByCustomer extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -32,5 +32,10 @@ class BookingCancelledByCustomer extends Notification implements ShouldQueue
             ->line("The customer cancelled {$b->reference} on ".Format::when($b->starts_at).'. That time is free again.');
 
         return $share > 0 ? $mail->line('It was a late cancellation, so you\'ll still be paid '.Format::money($share).'.') : $mail;
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        return 'ESIAYI: The customer cancelled '.Format::when($this->booking->starts_at).", {$this->booking->vehicle_registration}. That time is free again.";
     }
 }

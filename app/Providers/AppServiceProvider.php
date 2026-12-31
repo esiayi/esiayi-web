@@ -6,8 +6,14 @@ use App\Domain\Payments\Stripe\StripeClientGateway;
 use App\Domain\Payments\Stripe\StripeGateway;
 use App\Http\Responses\CustomerLoginResponse;
 use App\Http\Responses\PanelLoginResponse;
+use App\Support\Sms\LogSmsSender;
+use App\Support\Sms\NullSmsSender;
+use App\Support\Sms\SmsChannel;
+use App\Support\Sms\SmsSender;
+use App\Support\Sms\TwilioSmsSender;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\LoginResponse;
@@ -28,6 +34,17 @@ class AppServiceProvider extends ServiceProvider
         }
         $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, PanelLoginResponse::class);
         $this->app->bind(LoginResponse::class, CustomerLoginResponse::class);
+
+        $this->app->singleton(SmsSender::class, fn () => match (config('sms.driver')) {
+            'twilio' => new TwilioSmsSender(
+                (string) config('sms.twilio.account_sid'),
+                (string) config('sms.twilio.auth_token'),
+                (string) config('sms.from'),
+                config('sms.twilio.messaging_service_sid') ?: null,
+            ),
+            'none' => new NullSmsSender,
+            default => new LogSmsSender,
+        });
     }
 
     /**
@@ -36,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         FilamentTimezone::set(config('app.display_timezone'));
+
+        $this->app->make(ChannelManager::class)->extend('sms', fn ($app) => $app->make(SmsChannel::class));
 
         // Fail loudly in development on N+1 queries and on fields that mass assignment would drop.
         Model::preventLazyLoading(! $this->app->isProduction());

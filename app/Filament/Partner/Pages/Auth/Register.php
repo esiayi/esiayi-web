@@ -3,6 +3,7 @@
 namespace App\Filament\Partner\Pages\Auth;
 
 use App\Domain\Accounts\Enums\UserRole;
+use App\Filament\Auth\MobileField;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Forms\Components\Checkbox;
 use Filament\Schemas\Schema;
@@ -16,6 +17,7 @@ class Register extends BaseRegister
         return $schema->components([
             $this->getNameFormComponent(),
             $this->getEmailFormComponent(),
+            MobileField::make('Optional. We text you each new booking.'),
             $this->getPasswordFormComponent(),
             $this->getPasswordConfirmationFormComponent(),
             Checkbox::make('terms')

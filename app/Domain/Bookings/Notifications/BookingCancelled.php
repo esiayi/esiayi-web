@@ -18,7 +18,8 @@ class BookingCancelled extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // The customer cancelled it themselves, so a text would tell them nothing new.
+        return $this->byCustomer ? ['mail'] : ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -40,5 +41,14 @@ class BookingCancelled extends Notification implements ShouldQueue
         }
 
         return $mail->action('Find another time', route('detailers.show', $b->business));
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $b = $this->booking->loadMissing('business');
+
+        return "ESIAYI: Sorry, {$b->business->name} cancelled your booking for ".Format::when($b->starts_at).'.'
+            .($this->refundedPence > 0 ? ' '.Format::money($this->refundedPence).' is on its way back to your card.' : '')
+            .' Find another time: '.route('detailers.show', $b->business);
     }
 }

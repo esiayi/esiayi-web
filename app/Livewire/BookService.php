@@ -16,6 +16,7 @@ use App\Domain\Vehicles\Models\Vehicle;
 use App\Livewire\Forms\VehicleForm;
 use App\Models\User;
 use App\Support\Postcodes;
+use App\Support\Sms\PhoneNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Collection;
@@ -66,6 +67,9 @@ class BookService extends Component
 
     public string $notes = '';
 
+    /** A UK mobile for texts on the day. */
+    public string $phone = '';
+
     public bool $courtesyCar = false;
 
     public bool $addingVehicle = false;
@@ -99,6 +103,7 @@ class BookService extends Component
         $modes = $this->modes();
         $this->mode = count($modes) === 1 ? $modes[0]->value : '';
         $this->vehicleId = auth()->user()?->vehicles()->latest('id')->value('id');
+        $this->phone = PhoneNumber::ukMobile(auth()->user()?->phone) ? auth()->user()->phone : '';
         $this->addingVehicle = $this->vehicleId === null;
         $this->postcode = session('search.postcode', '');
 
@@ -326,6 +331,11 @@ class BookService extends Component
             'town' => ['nullable', 'string', 'max:60'],
             'postcode' => [$mobile ? 'required' : 'nullable', 'regex:'.Postcodes::PATTERN],
             'notes' => ['nullable', 'string', 'max:500'],
+            'phone' => ['nullable', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && PhoneNumber::ukMobile($value) === null) {
+                    $fail('Enter a UK mobile number, like 07700 900123.');
+                }
+            }],
         ], [
             'vehicleId.required' => 'Choose a car.',
             'mode.required' => 'Choose where the job happens.',
@@ -348,6 +358,10 @@ class BookService extends Component
             return null;
         }
         RateLimiter::hit($key, 600);
+
+        if (filled($this->phone) && auth()->user()->phone !== trim($this->phone)) {
+            auth()->user()->update(['phone' => trim($this->phone)]);
+        }
 
         try {
             $booking = $holdSlot(

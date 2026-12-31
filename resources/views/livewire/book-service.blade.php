@@ -215,6 +215,9 @@
             <x-step n="+" title="Anything they should know?" optional>
                 <label for="notes" class="sr-only">Notes for the detailer</label>
                 <textarea id="notes" wire:model="notes" rows="3" class="input" placeholder="Parking, access codes, the state of the car"></textarea>
+                <label for="phone" class="mt-5 block text-sm font-semibold">Mobile number <span class="font-normal text-zinc-500">for texts on the day, like when they're on the way</span></label>
+                <input id="phone" type="tel" inputmode="tel" autocomplete="tel" wire:model="phone" class="input mt-2" placeholder="07700 900123">
+                @error('phone') <p class="error">{{ $message }}</p> @enderror
             </x-step>
         </form>
 

@@ -16,7 +16,7 @@ class DetailerOnTheWay extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -27,5 +27,12 @@ class DetailerOnTheWay extends Notification implements ShouldQueue
             ->subject("{$b->business->name} is on the way")
             ->line("{$b->business->name} is on the way to {$b->address_line_1}.")
             ->line("Have the keys to {$b->vehicle_registration} handy, and make sure they can park next to it.");
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $b = $this->booking->loadMissing('business');
+
+        return "ESIAYI: {$b->business->name} is on the way. Have the keys to {$b->vehicle_registration} handy.";
     }
 }

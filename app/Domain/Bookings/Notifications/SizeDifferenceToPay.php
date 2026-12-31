@@ -18,7 +18,7 @@ class SizeDifferenceToPay extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -32,5 +32,12 @@ class SizeDifferenceToPay extends Notification implements ShouldQueue
             ->line('Bigger cars take longer, so the job costs '.Format::money($t->amount_pence).' more. They can start as soon as you\'ve paid.')
             ->action('Pay the difference', route('bookings.show', $b))
             ->line('If you think the size is wrong, reply to this email and we\'ll sort it out.');
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $t = $this->topUp->loadMissing('booking.business');
+
+        return "ESIAYI: {$t->booking->business->name} says your car is {$t->to_size->label()}. Pay ".Format::money($t->amount_pence).' more so they can start: '.route('bookings.show', $t->booking);
     }
 }

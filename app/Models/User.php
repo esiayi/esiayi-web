@@ -109,4 +109,10 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return $this->businesses()->whereKey($tenant->getKey())->exists();
     }
+
+    /** Texts go to the phone number on the account. */
+    public function routeNotificationForSms(): ?string
+    {
+        return $this->phone;
+    }
 }

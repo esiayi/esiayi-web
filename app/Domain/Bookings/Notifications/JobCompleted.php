@@ -16,7 +16,7 @@ class JobCompleted extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'sms'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -29,5 +29,12 @@ class JobCompleted extends Notification implements ShouldQueue
             ->line("{$b->business->name} has finished. The before and after photos are on your booking.")
             ->action('See the photos and leave a review', route('bookings.show', $b))
             ->line("Not happy with something? Report it on the same page within {$hours} hours and we'll sort it out.");
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        $hours = config('bookings.problem_window_hours');
+
+        return "ESIAYI: {$this->booking->vehicle_registration} is done. See the photos, and report any problem within {$hours} hours: ".route('bookings.show', $this->booking);
     }
 }
