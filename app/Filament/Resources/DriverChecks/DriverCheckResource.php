@@ -18,7 +18,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -85,9 +84,9 @@ class DriverCheckResource extends Resource
                     }),
                 TextColumn::make('approved_until')->label('Valid until')->date('j M Y')->placeholder(''),
             ])
-            ->filters([
-                SelectFilter::make('status')->options(collect(DriverCheckStatus::cases())->mapWithKeys(fn ($s) => [$s->value => $s->label()]))->default('pending'),
-            ])
+            ->emptyStateIcon('heroicon-o-identification')
+            ->emptyStateHeading('No driver checks here')
+            ->emptyStateDescription('Customers who book a courtesy car send their licence details, and they show here.')
             ->recordActions([
                 ViewAction::make()->slideOver(),
                 Action::make('approve')

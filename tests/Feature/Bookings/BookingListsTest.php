@@ -59,6 +59,6 @@ it('shows only jobs still to come by default', function () {
 
     Livewire::test(AdminBookings::class)
         ->assertCanNotSeeTableRecords([$soon, $done])
-        ->removeTableFilter('upcoming')
+        ->set('activeTab', 'all')
         ->assertCanSeeTableRecords([$soon, $done]);
 });

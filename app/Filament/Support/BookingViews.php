@@ -11,12 +11,13 @@ use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 /** The bookings list and detail view, shared by the detailer portal and the admin panel. */
 final class BookingViews
@@ -29,22 +30,80 @@ final class BookingViews
                 ->when(! $forStaff, fn (Builder $q) => $q->where('status', '!=', BookingStatus::Expired)))
             ->defaultSort('starts_at')
             ->columns(array_values(array_filter([
-                TextColumn::make('starts_at')->label('When')->dateTime('D j M, H:i')->sortable(),
-                $forStaff ? TextColumn::make('business.name')->label('Detailer')->searchable() : null,
+                TextColumn::make('starts_at')->label('When')->dateTime('D j M, H:i')->sortable()
+                    ->description(fn (Booking $b) => self::relativeDay($b))
+                    ->weight('medium'),
+                $forStaff ? TextColumn::make('business.name')->label('Detailer')->searchable()
+                    ->formatStateUsing(fn (?string $state) => new HtmlString('<span class="inline-flex items-center gap-2">'.Ui::avatar($state, 22).'<span>'.e($state).'</span></span>'))
+                    ->html() : null,
                 TextColumn::make('service.name')->label('Service')->placeholder('Removed service'),
-                TextColumn::make('vehicle_registration')->label('Car')->description(fn (Booking $b) => $b->size_class->label())->searchable(),
+                TextColumn::make('vehicle_registration')->label('Car')
+                    ->formatStateUsing(fn (?string $state) => Ui::plate($state))->html()
+                    ->description(fn (Booking $b) => $b->size_class->label())
+                    ->searchable(),
                 TextColumn::make('station.name')->label('On')->description(fn (Booking $b) => $b->mode === ServiceMode::Mobile ? $b->postcode : 'At the unit'),
                 TextColumn::make('customer.name')->label('Customer')->searchable(),
                 TextColumn::make('status')->badge()->formatStateUsing(fn (BookingStatus $state) => $state->label())->color(fn (BookingStatus $state) => $state->color()),
-                TextColumn::make('total_pence')->label('Total')->formatStateUsing(fn (int $state) => Format::money($state))->alignEnd(),
+                TextColumn::make('total_pence')->label('Total')->formatStateUsing(fn (int $state) => Format::money($state))->alignEnd()->weight('semibold'),
                 $forStaff ? TextColumn::make('reference')->searchable()->toggleable(isToggledHiddenByDefault: true) : null,
             ])))
             ->filters([
-                Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $query) => $query
-                    ->whereNotIn('status', [BookingStatus::Expired, BookingStatus::CancelledByCustomer, BookingStatus::CancelledByDetailer, BookingStatus::Refunded])
-                    ->where('ends_at', '>=', now())),
                 SelectFilter::make('status')->options(collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s) => [$s->value => $s->label()])),
-            ]);
+            ])
+            ->emptyStateIcon('heroicon-o-calendar-days')
+            ->emptyStateHeading('No bookings here')
+            ->emptyStateDescription($forStaff ? 'Try another tab, or clear the search.' : 'New bookings show here, and we email you each one.');
+    }
+
+    /**
+     * Tabs above the bookings list, each with a count.
+     *
+     * @param  callable(): Builder  $query  the list's own query, already limited to what the viewer may see
+     * @return array<string, Tab>
+     */
+    public static function tabs(callable $query, bool $forStaff): array
+    {
+        $tz = config('app.display_timezone');
+        $closed = [BookingStatus::Expired, BookingStatus::CancelledByCustomer, BookingStatus::CancelledByDetailer, BookingStatus::Refunded];
+        $live = [BookingStatus::Confirmed, BookingStatus::InProgress, BookingStatus::Completed, BookingStatus::PaidOut, BookingStatus::Disputed];
+
+        $filters = [
+            'upcoming' => fn (Builder $query) => $query->whereNotIn('status', $closed)->where('ends_at', '>=', now()),
+            'today' => fn (Builder $query) => $query->whereIn('status', $live)->whereBetween('starts_at', [now($tz)->startOfDay(), now($tz)->endOfDay()]),
+            'attention' => fn (Builder $query) => $query->where(fn (Builder $w) => $w
+                ->where('status', BookingStatus::Disputed)
+                ->orWhereHas('topUps', fn (Builder $t) => $t->where('status', 'pending'))
+                ->when($forStaff, fn (Builder $w) => $w->orWhereHas('issues', fn (Builder $i) => $i->where('status', 'open')))),
+            'done' => fn (Builder $query) => $query->whereIn('status', [BookingStatus::Completed, BookingStatus::PaidOut]),
+            'cancelled' => fn (Builder $query) => $query->whereIn('status', [BookingStatus::CancelledByCustomer, BookingStatus::CancelledByDetailer, BookingStatus::Refunded]),
+        ];
+
+        $count = fn (string $key) => fn () => ($n = $filters[$key]($query())->count()) > 0 ? $n : null;
+
+        return [
+            'upcoming' => Tab::make('Coming up')->modifyQueryUsing($filters['upcoming'])->badge($count('upcoming')),
+            'today' => Tab::make('Today')->modifyQueryUsing($filters['today'])->badge($count('today')),
+            'attention' => Tab::make($forStaff ? 'Needs action' : 'Needs you')->modifyQueryUsing($filters['attention'])->badge($count('attention'))->badgeColor('warning'),
+            'done' => Tab::make('Done')->modifyQueryUsing($filters['done']),
+            'cancelled' => Tab::make('Cancelled')->modifyQueryUsing($filters['cancelled']),
+            'all' => Tab::make('All'),
+        ];
+    }
+
+    private static function relativeDay(Booking $booking): ?string
+    {
+        $day = Format::local($booking->starts_at)->startOfDay();
+        $today = now(config('app.display_timezone'))->startOfDay();
+        $diff = (int) $today->diffInDays($day, false);
+
+        return match (true) {
+            $diff === 0 => 'Today',
+            $diff === 1 => 'Tomorrow',
+            $diff === -1 => 'Yesterday',
+            $diff > 1 && $diff < 7 => "In {$diff} days",
+            $diff < -1 && $diff > -7 => abs($diff).' days ago',
+            default => null,
+        };
     }
 
     public static function infolist(Schema $schema): Schema

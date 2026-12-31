@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\DetailerBusinesses\Pages;
 
+use App\Domain\Accounts\Enums\BusinessStatus;
 use App\Domain\Payments\Support\PlatformReport;
 use App\Filament\Resources\DetailerBusinesses\DetailerBusinessResource;
+use App\Filament\Support\StatusTabs;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Pages\ListRecords;
@@ -13,6 +15,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ListDetailerBusinesses extends ListRecords
 {
     protected static string $resource = DetailerBusinessResource::class;
+
+    protected ?string $subheading = 'Businesses selling on ESIAYI. Approve new ones once their insurance checks out.';
+
+    public function getTabs(): array
+    {
+        return StatusTabs::make(fn () => DetailerBusinessResource::getEloquentQuery(), [
+            'waiting' => ['Waiting for approval', [BusinessStatus::Pending], 'warning'],
+            'live' => ['Approved', [BusinessStatus::Approved]],
+            'paused' => ['Suspended or refused', [BusinessStatus::Suspended, BusinessStatus::Rejected]],
+        ]);
+    }
+
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'all';
+    }
 
     protected function getHeaderActions(): array
     {

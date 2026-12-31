@@ -25,10 +25,17 @@ use Illuminate\Support\Facades\DB;
 /** Booking actions, shared by the bookings lists and the booking pages in both panels. */
 final class BookingActions
 {
-    /** @return list<Action> */
+    /** For the booking page: the next job-day step first, the rarely needed ones in a menu. @return list<Action|ActionGroup> */
     public static function forDetailer(): array
     {
-        return [self::onTheWay(), self::biggerCar(), self::waiveTopUp(), self::start(), self::complete(), self::detailerCancel(), self::blockCustomer()];
+        return [
+            self::onTheWay(), self::start(), self::complete(), self::biggerCar(), self::waiveTopUp(),
+            ActionGroup::make([self::detailerCancel(), self::blockCustomer()])
+                ->label('More')
+                ->icon(Heroicon::OutlinedEllipsisHorizontal)
+                ->color('gray')
+                ->button(),
+        ];
     }
 
     /** For a row in the bookings list: the job-day steps up front, everything else in a menu. @return list<Action|ActionGroup> */

@@ -15,7 +15,6 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -61,9 +60,9 @@ class IssueResource extends Resource
                 TextColumn::make('status')->badge()->formatStateUsing(fn (string $state) => ucfirst($state))->color(fn (string $state) => $state === 'open' ? 'warning' : 'success'),
                 TextColumn::make('refund_pence')->label('Refunded')->formatStateUsing(fn (int $state) => $state ? Format::money($state) : '')->alignEnd(),
             ])
-            ->filters([
-                SelectFilter::make('status')->options(['open' => 'Open', 'resolved' => 'Resolved'])->default('open'),
-            ])
+            ->emptyStateIcon('heroicon-o-face-smile')
+            ->emptyStateHeading('No problems here')
+            ->emptyStateDescription('When a customer reports a problem after a job, it shows here.')
             ->recordActions([
                 Action::make('resolve')
                     ->icon(Heroicon::OutlinedCheck)
