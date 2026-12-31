@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Accounts\Models\DetailerBusiness;
 use App\Domain\Bookings\Actions\HoldSlot;
@@ -13,10 +14,15 @@ use App\Domain\Catalogue\Models\Service;
 use App\Domain\Fleet\Support\FleetAvailability;
 use App\Domain\Vehicles\Models\Vehicle;
 use App\Livewire\Forms\VehicleForm;
+use App\Models\User;
 use App\Support\Postcodes;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -60,6 +66,21 @@ class BookService extends Component
 
     public VehicleForm $vehicleForm;
 
+    /**
+     * A guest's car, kept here until they create an account or sign in at checkout. Only set on the server.
+     *
+     * @var array{registration: string, make: ?string, colour: ?string, year: ?string, size_class: string}|null
+     */
+    #[Locked]
+    public ?array $guestVehicle = null;
+
+    public bool $needsAccount = false;
+
+    public string $accountMode = 'new';
+
+    /** @var array{name: string, email: string, password: string, terms: bool} */
+    public array $account = ['name' => '', 'email' => '', 'password' => '', 'terms' => false];
+
     public function mount(DetailerBusiness $business, Service $service): void
     {
         abort_unless($service->is_active && $business->isBookable(), 404);
@@ -69,7 +90,7 @@ class BookService extends Component
 
         $modes = $this->modes();
         $this->mode = count($modes) === 1 ? $modes[0]->value : '';
-        $this->vehicleId = auth()->user()->vehicles()->latest('id')->value('id');
+        $this->vehicleId = auth()->user()?->vehicles()->latest('id')->value('id');
         $this->addingVehicle = $this->vehicleId === null;
         $this->postcode = session('search.postcode', '');
     }
@@ -95,7 +116,11 @@ class BookService extends Component
     #[Computed]
     public function vehicles(): Collection
     {
-        return auth()->user()->vehicles()->orderByDesc('id')->get();
+        if ($user = auth()->user()) {
+            return $user->vehicles()->orderByDesc('id')->get();
+        }
+
+        return $this->guestVehicle ? collect([(new Vehicle($this->guestVehicle))->setAttribute('id', 0)]) : collect();
     }
 
     #[Computed]
@@ -173,6 +198,10 @@ class BookService extends Component
 
         $start = CarbonImmutable::parse($this->startsAt);
 
+        if (! auth()->check()) {
+            return ['show' => true, 'available' => false, 'reason' => 'needs-account'];
+        }
+
         if (! auth()->user()->latestDriverCheck()?->isValidOn($start)) {
             return ['show' => true, 'available' => false, 'reason' => 'needs-check'];
         }
@@ -216,9 +245,13 @@ class BookService extends Component
 
     public function saveVehicle(): void
     {
-        $vehicle = $this->vehicleForm->store(auth()->user());
+        if ($user = auth()->user()) {
+            $this->vehicleId = $this->vehicleForm->store($user)->id;
+        } else {
+            $this->guestVehicle = $this->vehicleForm->draft();
+            $this->vehicleId = 0;
+        }
         unset($this->vehicles, $this->vehicle, $this->quote, $this->days, $this->times);
-        $this->vehicleId = $vehicle->id;
         $this->addingVehicle = false;
         $this->startsAt = '';
     }
@@ -244,6 +277,12 @@ class BookService extends Component
             'postcode.required' => 'Add the postcode.',
             'postcode.regex' => 'Enter a UK postcode, like SW1A 1AA.',
         ]);
+
+        if (! auth()->check()) {
+            $this->needsAccount = true;
+
+            return null;
+        }
 
         $key = 'hold:'.auth()->id();
         if (RateLimiter::tooManyAttempts($key, 10)) {
@@ -278,5 +317,77 @@ class BookService extends Component
         }
 
         return $this->redirectRoute('bookings.show', $booking);
+    }
+
+    /** A guest creates their account at checkout, then the time they picked is held for them. */
+    public function createAccountAndHold(CreateNewUser $creator, HoldSlot $holdSlot)
+    {
+        try {
+            $user = $creator->create([
+                'name' => $this->account['name'],
+                'email' => $this->account['email'],
+                'password' => $this->account['password'],
+                'password_confirmation' => $this->account['password'],
+                'terms' => $this->account['terms'] ? '1' : '',
+            ]);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError("account.{$field}", $messages[0]);
+            }
+
+            return null;
+        }
+
+        event(new Registered($user));
+        Auth::login($user);
+
+        return $this->holdFor($user, $holdSlot);
+    }
+
+    /** A guest who already has an account signs in at checkout, then the time they picked is held for them. */
+    public function signInAndHold(HoldSlot $holdSlot)
+    {
+        $this->validate([
+            'account.email' => ['required', 'email'],
+            'account.password' => ['required', 'string'],
+        ], [
+            'account.email.required' => 'Enter your email.',
+            'account.email.email' => 'Enter a valid email.',
+            'account.password.required' => 'Enter your password.',
+        ]);
+
+        $key = 'checkout-login:'.Str::lower($this->account['email']).'|'.request()->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('account.email', 'Too many tries. Wait a minute and try again.');
+
+            return null;
+        }
+
+        if (! Auth::attempt(['email' => $this->account['email'], 'password' => $this->account['password']])) {
+            RateLimiter::hit($key, 60);
+            $this->addError('account.email', "That email and password don't match an account.");
+
+            return null;
+        }
+
+        RateLimiter::clear($key);
+
+        return $this->holdFor(auth()->user(), $holdSlot);
+    }
+
+    private function holdFor(User $user, HoldSlot $holdSlot)
+    {
+        session()->regenerate();
+
+        if ($this->guestVehicle) {
+            $this->vehicleId = $user->vehicles()->firstOrCreate(['registration' => $this->guestVehicle['registration']], $this->guestVehicle)->id;
+            $this->guestVehicle = null;
+        }
+
+        unset($this->vehicles, $this->vehicle, $this->quote, $this->carOffer);
+        $this->needsAccount = false;
+        $this->account['password'] = '';
+
+        return $this->hold($holdSlot);
     }
 }

@@ -67,6 +67,19 @@
         </div>
     </header>
 
+    @auth
+        @unless (auth()->user()->hasVerifiedEmail())
+            <div class="border-b border-amber-200 bg-amber-50">
+                <div class="container-page flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm text-amber-900">
+                    <p>Confirm your email so we can reach you about your bookings. We sent a link to <strong>{{ auth()->user()->email }}</strong>.</p>
+                    <form method="POST" action="{{ route('verification.send') }}">
+                        @csrf
+                        <button class="font-semibold underline underline-offset-2">Send it again</button>
+                    </form>
+                </div>
+            </div>
+        @endunless
+    @endauth
     <main id="main" class="flex-1">
         {{ $slot }}
     </main>

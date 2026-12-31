@@ -34,7 +34,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <button type="button" wire:click="$set('addingVehicle', true)" class="btn btn-ghost btn-sm mt-3 -ml-3.5"><x-heroicon-m-plus class="size-4" aria-hidden="true" /> Add another car</button>
+                    <button type="button" wire:click="$set('addingVehicle', true)" class="btn btn-ghost btn-sm mt-3 -ml-3.5"><x-heroicon-m-plus class="size-4" aria-hidden="true" /> {{ auth()->check() ? 'Add another car' : 'Use a different car' }}</button>
                 @else
                     <x-vehicle-fields />
                     <div class="mt-5 flex gap-2">
@@ -173,7 +173,9 @@
                             <span class="mt-1 block text-sm text-zinc-500">Ready at their unit {{ config('fleet.pickup_before_minutes') }} minutes before your slot. We hold a {{ Format::money(config('fleet.deposit_pence')) }} deposit on your card at pickup and release it when the car comes back as it left.</span>
                         </span>
                     </label>
-                    @if ($this->carOffer['reason'] === 'needs-check')
+                    @if ($this->carOffer['reason'] === 'needs-account')
+                        <p class="hint">A courtesy car needs a driver check, which takes about a day. Book now and send your licence once you've created your account.</p>
+                    @elseif ($this->carOffer['reason'] === 'needs-check')
                         <p class="hint">You need a driver check first. It takes about a day. <a href="{{ route('driver-check') }}" class="link">Send your licence</a></p>
                     @elseif ($this->carOffer['reason'])
                         <p class="hint">{{ $this->carOffer['reason'] }}</p>
@@ -228,13 +230,78 @@
                     <span wire:loading.remove wire:target="hold">Hold this time</span>
                     <span wire:loading wire:target="hold">Holding…</span>
                 </button>
-                <p class="mt-3 text-center text-sm text-zinc-500">We keep it for {{ config('bookings.hold_minutes') }} minutes while you pay.</p>
+                <p class="mt-3 text-center text-sm text-zinc-500">We keep it for {{ config('bookings.hold_minutes') }} minutes while you pay.@guest Next you'll create an account or sign in.@endguest</p>
                 @if ($startsAt)
                     <p class="mt-1 text-center text-sm text-zinc-500">{{ App\Domain\Bookings\Support\CancellationPolicy::describeFor(CarbonImmutable::parse($startsAt)) }}</p>
                 @endif
             </div>
         </aside>
     </div>
+
+    @if ($needsAccount)
+        <div class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="account-title"
+             x-data x-on:keydown.escape.window="$wire.set('needsAccount', false)">
+            <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" x-trap.noscroll="true">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="account-title" class="text-xl font-semibold tracking-tight">Almost there</h2>
+                        <p class="mt-1 text-[15px] text-zinc-600">
+                            {{ $this->service->name }} with {{ $this->business->name }}@if ($startsAt), {{ Format::when(CarbonImmutable::parse($startsAt)) }}@endif.
+                            Create an account or sign in and we'll hold this time for you.
+                        </p>
+                    </div>
+                    <button type="button" wire:click="$set('needsAccount', false)" class="-mt-1 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-zinc-100" aria-label="Close"><x-heroicon-m-x-mark class="size-5" /></button>
+                </div>
+
+                <div class="mt-5 grid grid-cols-2 rounded-lg bg-zinc-100 p-1 text-sm font-semibold" role="tablist">
+                    <button type="button" role="tab" wire:click="$set('accountMode', 'new')" aria-selected="{{ $accountMode === 'new' ? 'true' : 'false' }}" class="rounded-md py-2 {{ $accountMode === 'new' ? 'bg-white shadow-sm' : 'text-zinc-600' }}">I'm new here</button>
+                    <button type="button" role="tab" wire:click="$set('accountMode', 'existing')" aria-selected="{{ $accountMode === 'existing' ? 'true' : 'false' }}" class="rounded-md py-2 {{ $accountMode === 'existing' ? 'bg-white shadow-sm' : 'text-zinc-600' }}">I have an account</button>
+                </div>
+
+                <form wire:submit="{{ $accountMode === 'new' ? 'createAccountAndHold' : 'signInAndHold' }}" class="mt-5 space-y-4">
+                    @if ($accountMode === 'new')
+                        <div>
+                            <label for="acc-name" class="label">Name</label>
+                            <input id="acc-name" wire:model="account.name" class="input" autocomplete="name">
+                            @error('account.name') <p class="error">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+                    <div>
+                        <label for="acc-email" class="label">Email</label>
+                        <input id="acc-email" type="email" wire:model="account.email" class="input" autocomplete="email">
+                        @error('account.email') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="acc-password" class="label">Password</label>
+                        <div class="relative" x-data="{ show: false }">
+                            <input id="acc-password" type="password" x-bind:type="show ? 'text' : 'password'" wire:model="account.password" class="input pr-12" autocomplete="{{ $accountMode === 'new' ? 'new-password' : 'current-password' }}">
+                            <button type="button" x-on:click="show = ! show" x-bind:aria-label="show ? 'Hide password' : 'Show password'" aria-label="Show password" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-lg text-zinc-500 hover:text-ink">
+                                <x-heroicon-o-eye class="size-5" x-show="! show" aria-hidden="true" />
+                                <x-heroicon-o-eye-slash class="size-5" x-show="show" x-cloak aria-hidden="true" />
+                            </button>
+                        </div>
+                        @if ($accountMode === 'new')<p class="hint">At least 8 characters.</p>@endif
+                        @error('account.password') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+                    @if ($accountMode === 'new')
+                        <label class="flex items-start gap-3 text-sm text-zinc-700">
+                            <input type="checkbox" wire:model="account.terms" class="mt-0.5 accent-ink">
+                            <span>I'm 18 or over and agree to the <a href="{{ route('legal.terms') }}" class="link" target="_blank">customer terms</a>. The <a href="{{ route('legal.privacy') }}" class="link" target="_blank">privacy policy</a> explains how we use your information.</span>
+                        </label>
+                        @error('account.terms') <p class="error">{{ $message }}</p> @enderror
+                    @else
+                        <a href="{{ route('password.request') }}" class="link text-sm" target="_blank">Forgot password?</a>
+                    @endif
+                    @error('hold') <p class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $message }}</p> @enderror
+                    @error('startsAt') <p class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ $message }}</p> @enderror
+                    <button class="btn btn-primary h-12 w-full text-base" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="createAccountAndHold,signInAndHold">{{ $accountMode === 'new' ? 'Create account and hold this time' : 'Sign in and hold this time' }}</span>
+                        <span wire:loading wire:target="createAccountAndHold,signInAndHold">Holding your time…</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endif
 
     {{-- Phones: total and the button stay in reach. --}}
     <div class="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">

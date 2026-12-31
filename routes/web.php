@@ -32,16 +32,22 @@ Route::post('/waitlist', function (Request $request) {
     return redirect()->route('home')->with('status', "Thanks. We'll email you when you can book near {$data['postcode']}.");
 })->middleware('throttle:5,1')->name('waitlist');
 
+// Anyone can put a booking together; the account is created or signed in to at the moment they hold the time.
+Route::get('/book/{business:slug}/{service}', BookService::class)->scopeBindings()->name('book');
+
+// Booking and paying don't wait for the email to be confirmed. Licence checks and reviews do.
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/book/{business:slug}/{service}', BookService::class)->scopeBindings()->name('book');
+    Route::get('/account/driver-check', DriverCheckForm::class)->name('driver-check');
+    Route::post('/bookings/{booking}/review', [BookingController::class, 'review'])->name('bookings.review');
+});
+
+Route::middleware('auth')->group(function () {
     Route::get('/account/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/account/cars', ManageVehicles::class)->name('vehicles');
-    Route::get('/account/driver-check', DriverCheckForm::class)->name('driver-check');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::get('/bookings/{booking}/return', [BookingController::class, 'return'])->name('bookings.return');
     Route::get('/bookings/{booking}/calendar', CalendarController::class)->name('bookings.calendar');
     Route::post('/bookings/{booking}/release', [BookingController::class, 'release'])->name('bookings.release');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::post('/bookings/{booking}/problem', [BookingController::class, 'reportProblem'])->middleware('throttle:5,60')->name('bookings.problem');
-    Route::post('/bookings/{booking}/review', [BookingController::class, 'review'])->name('bookings.review');
 });

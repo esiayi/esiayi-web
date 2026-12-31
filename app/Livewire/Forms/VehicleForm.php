@@ -42,10 +42,34 @@ class VehicleForm extends Form
 
     public function store(User $user): Vehicle
     {
+        $vehicle = $user->vehicles()->create($this->validated($user));
+
+        $this->reset();
+
+        return $vehicle;
+    }
+
+    /**
+     * The car's details for someone without an account yet; it's saved once they sign up at checkout.
+     *
+     * @return array{registration: string, make: ?string, colour: ?string, year: ?string, size_class: string}
+     */
+    public function draft(): array
+    {
+        $attributes = $this->validated(null);
+
+        $this->reset();
+
+        return $attributes;
+    }
+
+    /** @return array{registration: string, make: ?string, colour: ?string, year: ?string, size_class: string} */
+    private function validated(?User $user): array
+    {
         $this->registration = Vehicle::normaliseRegistration($this->registration);
 
         $this->validate([
-            'registration' => ['required', 'regex:/^[A-Z0-9]{2,8}$/', Rule::unique('customer_vehicles')->where('user_id', $user->id)],
+            'registration' => ['required', 'regex:/^[A-Z0-9]{2,8}$/', ...($user ? [Rule::unique('customer_vehicles')->where('user_id', $user->id)] : [])],
             'make' => ['nullable', 'string', 'max:40'],
             'colour' => ['nullable', 'string', 'max:30'],
             'year' => ['nullable', 'integer', 'between:1950,'.(now()->year + 1)],
@@ -56,17 +80,13 @@ class VehicleForm extends Form
             'sizeClass.required' => 'Choose the size that fits best.',
         ]);
 
-        $vehicle = $user->vehicles()->create([
+        return [
             'registration' => $this->registration,
             'make' => $this->make ?: null,
             'colour' => $this->colour ?: null,
             'year' => $this->year ?: null,
             'size_class' => $this->sizeClass,
-        ]);
-
-        $this->reset();
-
-        return $vehicle;
+        ];
     }
 
     protected function rules(): array

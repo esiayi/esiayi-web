@@ -84,7 +84,8 @@ it('signs new people up as customers and asks them to confirm their email', func
 
     $user = User::firstWhere('email', 'ada@example.com');
     expect($user->role)->toBe(UserRole::Customer)->and($user->hasVerifiedEmail())->toBeFalse()->and($user->terms_accepted_at)->not->toBeNull();
-    $this->get('/account/cars')->assertRedirect(route('verification.notice'));
+    $this->get('/account/cars')->assertOk()->assertSee('Confirm your email');
+    $this->get('/account/driver-check')->assertRedirect(route('verification.notice'));
 });
 
 it("won't sign anyone up who hasn't agreed to the terms", function () {
