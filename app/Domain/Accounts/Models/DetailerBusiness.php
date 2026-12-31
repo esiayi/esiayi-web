@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'name', 'slug', 'phone', 'about', 'cover_photo_path', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
     'latitude', 'longitude', 'payouts_enabled', 'stripe_account_id', 'approved_at', 'approved_by', 'status_reason',
-    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at',
+    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at', 'vat_number', 'owner_utr',
 ])]
 class DetailerBusiness extends Model
 {
@@ -53,6 +53,7 @@ class DetailerBusiness extends Model
         return [
             'owner_date_of_birth' => 'date',
             'owner_ni_number' => 'encrypted',
+            'owner_utr' => 'encrypted',
             'no_run_off_confirmed_at' => 'immutable_datetime',
             'status' => BusinessStatus::class,
             'service_mode' => ServiceMode::class,
@@ -150,7 +151,7 @@ class DetailerBusiness extends Model
             'registered address' => ! $this->registered_address,
             'company number' => $this->legal_type === 'company' && ! $this->company_number,
             'date of birth' => $this->legal_type === 'sole_trader' && ! $this->owner_date_of_birth,
-            'National Insurance number' => $this->legal_type === 'sole_trader' && ! $this->owner_ni_number,
+            'National Insurance number or UTR' => $this->legal_type === 'sole_trader' && ! $this->owner_ni_number && ! $this->owner_utr,
         ]));
     }
 

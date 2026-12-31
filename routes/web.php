@@ -25,6 +25,7 @@ Route::prefix('legal')->name('legal.')->group(function () {
     Route::view('/privacy', 'legal.privacy')->name('privacy');
     Route::view('/cookies', 'legal.cookies')->name('cookies');
     Route::view('/courtesy-car', 'legal.hire-terms')->name('hire');
+    Route::view('/guarantee', 'legal.guarantee')->name('guarantee');
 });
 Route::get('/car-valeting/{district}', [AreaController::class, 'show'])->where('district', '[A-Za-z]{1,2}[0-9][0-9A-Za-z]?')->name('areas.show');
 Route::get('/sitemap.xml', [AreaController::class, 'sitemap'])->name('sitemap');
@@ -32,9 +33,11 @@ Route::get('/robots.txt', [AreaController::class, 'robots'])->name('robots');
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
 // A detailer's own booking link, for their van, Instagram or WhatsApp. Customers who come through it are their clients.
+// Kept in the session, not a tracking cookie, so it needs no cookie consent.
 Route::get('/d/{business:slug}', function (DetailerBusiness $business) {
-    return redirect()->route('detailers.show', $business)
-        ->withCookie(cookie(BookService::OWN_LINK_COOKIE, (string) $business->id, 60 * 24 * 30));
+    session([BookService::OWN_LINK_SESSION => $business->id]);
+
+    return redirect()->route('detailers.show', $business);
 })->name('detailers.own-link');
 Route::post('/waitlist', function (Request $request) {
     $data = $request->validate(['email' => ['required', 'email', 'max:255'], 'postcode' => ['required', 'regex:'.Postcodes::PATTERN]]);

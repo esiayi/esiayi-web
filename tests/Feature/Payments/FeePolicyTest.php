@@ -57,12 +57,13 @@ it('does not let the own link claim a customer ESIAYI already brought to that de
     expect($again->fee_kind)->toBe(FeePolicy::REPEAT);
 });
 
-it('sets the link cookie and reads it at checkout', function () {
+it('remembers the detailer link for the visit without a tracking cookie', function () {
     [$seed] = paidBooking();
 
     $this->get(route('detailers.own-link', $seed->business))
         ->assertRedirect(route('detailers.show', $seed->business))
-        ->assertCookie(BookService::OWN_LINK_COOKIE, (string) $seed->business->id);
+        ->assertSessionHas(BookService::OWN_LINK_SESSION, $seed->business->id)
+        ->assertCookieMissing('esiayi_via');
 });
 
 it('works out a size difference at the rate the booking was sold at', function () {

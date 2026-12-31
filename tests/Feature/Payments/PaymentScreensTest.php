@@ -3,6 +3,7 @@
 use App\Domain\Accounts\Enums\ServiceMode;
 use App\Domain\Bookings\Actions\HoldSlot;
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Notifications\BookingConfirmed;
 use App\Domain\Payments\Enums\PaymentStatus;
 use App\Filament\Partner\Pages\Payouts;
 use App\Filament\Partner\Resources\Bookings\Pages\ListBookings as PartnerBookings;
@@ -36,7 +37,7 @@ it('shows the payment form for a held booking', function () {
 
     Livewire::test(PayForBooking::class, ['booking' => $booking])
         ->assertSet('clientSecret', fn ($secret) => str_starts_with($secret, 'pi_'))
-        ->assertSee('Pay now')
+        ->assertSee('Pay £60 now')
         // The customer's own details, so Stripe doesn't guess the country or ask for them again.
         ->assertViewHas('billingDetails', fn (array $details) => $details['address']['country'] === 'GB' && $details['email'] === $customer->email);
     $this->get(route('bookings.show', $booking))->assertOk()->assertSeeText('Pay £60');
@@ -148,4 +149,36 @@ it('offers the detailer\'s other services once a booking is paid', function () {
         ->assertSee('Interior deep clean')
         ->assertSee(route('book', [$booking->business, $other]))
         ->assertSee('Find another detailer');
+});
+
+it('asks for an express request before paying for a job inside the 14-day cancellation period, and records it', function () {
+    fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $booking = heldFor($customer);
+
+    $this->actingAs($customer)->get(route('bookings.show', $booking))
+        ->assertSee('inside my 14-day period to cancel')
+        ->assertSee('Pay '.Format::money($booking->total_pence).' now');
+
+    Livewire::test(PayForBooking::class, ['booking' => $booking])->call('requestEarlyStart');
+
+    expect($booking->refresh()->express_start_requested_at)->not->toBeNull();
+});
+
+it('does not ask for an express request when the job is more than 14 days away', function () {
+    fakeStripe();
+    $customer = User::factory()->customer()->create();
+    $business = bookableBusiness(['service_mode' => ServiceMode::Unit, 'unit_address' => '1 Unit Road'], ServiceMode::Unit);
+    $booking = app(HoldSlot::class)($customer, $business->services()->sole(), carFor($customer), ServiceMode::Unit, CarbonImmutable::parse('2027-03-25 10:00', 'Europe/London'));
+
+    $this->actingAs($customer)->get(route('bookings.show', $booking))->assertDontSee('inside my 14-day period to cancel');
+});
+
+it('says in the confirmation that ESIAYI took the money as the detailer\'s agent', function () {
+    [$booking] = paidBooking();
+    $booking->business->update(['vat_number' => 'GB123456789']);
+
+    $mail = (new BookingConfirmed($booking->refresh()))->toMail($booking->customer);
+
+    expect(implode(' ', $mail->introLines))->toContain('to ESIAYI as agent for '.$booking->business->name.' (VAT number GB123456789)');
 });

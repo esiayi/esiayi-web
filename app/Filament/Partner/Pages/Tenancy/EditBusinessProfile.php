@@ -109,6 +109,18 @@ class EditBusinessProfile extends EditTenantProfile
                         ->validationMessages(['regex' => 'Enter a National Insurance number, like AB 12 34 56 C.'])
                         ->dehydrateStateUsing(fn (?string $state) => $state ? strtoupper(preg_replace('/\s+/', '', $state)) : null)
                         ->visible(fn (Get $get) => $get('legal_type') === 'sole_trader'),
+                    TextInput::make('owner_utr')
+                        ->label('Or your UTR')
+                        ->helperText('Your 10-digit Unique Taxpayer Reference, if you have no National Insurance number.')
+                        ->regex('/^\s*\d{5}\s*\d{5}\s*$/')
+                        ->validationMessages(['regex' => 'A UTR is 10 digits.'])
+                        ->dehydrateStateUsing(fn (?string $state) => $state ? preg_replace('/\s+/', '', $state) : null)
+                        ->visible(fn (Get $get) => $get('legal_type') === 'sole_trader'),
+                    TextInput::make('vat_number')
+                        ->label('VAT number, if you\'re VAT registered')
+                        ->helperText('Shown on customers\' receipts.')
+                        ->placeholder('GB123456789')
+                        ->maxLength(20),
                 ]),
         ]);
     }

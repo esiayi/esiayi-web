@@ -34,7 +34,10 @@ class BookingConfirmed extends Notification implements ShouldQueue
             ->line("{$b->business->name} will see you on ".Format::when($b->starts_at).'.')
             ->line("Where: {$where}")
             ->line("Car: {$b->vehicle_registration}")
-            ->line('Paid: '.Format::money($b->total_pence))
+            ->line('Paid: '.Format::money($b->total_pence).", to ESIAYI as agent for {$b->business->name}".($b->business->vat_number ? " (VAT number {$b->business->vat_number})" : '').'.')
+            ->line($b->express_start_requested_at
+                ? 'You asked for the job to be done within your 14-day period to cancel. You can still cancel as the terms say, but not once the job is done.'
+                : 'You can cancel as the terms say.')
             ->action('See your booking', route('bookings.show', $b))
             ->line("Your reference is {$b->reference}.");
     }

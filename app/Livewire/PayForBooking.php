@@ -8,6 +8,7 @@ use App\Domain\Bookings\Models\SizeTopUp;
 use App\Domain\Payments\Actions\StartPayment;
 use App\Domain\Payments\Actions\StartTopUpPayment;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Support\Format;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -45,6 +46,19 @@ class PayForBooking extends Component
         }
     }
 
+    /**
+     * The customer ticked that they want the job inside the 14-day cancellation period. Recorded before the card is
+     * charged, because without it they'd owe nothing for a job done in that window (Consumer Contracts Regulations, reg 36).
+     */
+    public function requestEarlyStart(): void
+    {
+        $booking = Booking::where('customer_id', auth()->id())->findOrFail($this->bookingId);
+
+        if ($booking->startsWithinCoolingOff() && $booking->express_start_requested_at === null) {
+            $booking->update(['express_start_requested_at' => now()]);
+        }
+    }
+
     public function render(StripeGateway $stripe)
     {
         $booking = Booking::with('customer')->findOrFail($this->bookingId);
@@ -54,6 +68,9 @@ class PayForBooking extends Component
             'returnUrl' => $this->topUpId ? route('bookings.top-up-return', [$booking, $this->topUpId]) : route('bookings.return', $booking),
             'withCar' => ! $this->topUpId && $booking->rental()->exists(),
             'forTopUp' => $this->topUpId !== null,
+            'needsEarlyStart' => ! $this->topUpId && $booking->startsWithinCoolingOff(),
+            'startsOn' => Format::local($booking->starts_at)->format('l j F'),
+            'amount' => Format::money($this->topUpId ? SizeTopUp::find($this->topUpId)?->amount_pence : $booking->total_pence),
             // Stripe guesses the country from the visitor's location, and asks again for details we already have.
             'billingDetails' => ['name' => $booking->customer->name, 'email' => $booking->customer->email, 'address' => ['country' => 'GB']],
         ]);

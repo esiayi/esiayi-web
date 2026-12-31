@@ -158,6 +158,9 @@
                         <tr><td class="px-5 pt-3 text-zinc-600">Bigger car ({{ $paidTopUp->from_size->label() }} to {{ $paidTopUp->to_size->label() }})</td><td class="px-5 pt-3 text-right">{{ Format::money($paidTopUp->amount_pence) }}</td></tr>
                     @endforeach
                     <tr class="font-semibold"><td class="px-5 pt-4 pb-5">Total</td><td class="px-5 pt-4 pb-5 text-right">{{ Format::money($booking->total_pence + $paidTopUps->sum('amount_pence')) }}</td></tr>
+                    @if ($paid)
+                        <tr><td colspan="2" class="px-5 pb-4 text-sm text-zinc-500">Paid {{ Format::local($booking->payment->paid_at)->format('j M Y') }} to ESIAYI as agent for {{ $booking->business->name }}{{ $booking->business->vat_number ? ', VAT number '.$booking->business->vat_number : '' }}.</td></tr>
+                    @endif
                     @if ($booking->payment?->refunded_pence)
                         <tr class="text-zinc-600"><td class="px-5 pb-5">Refunded</td><td class="px-5 pb-5 text-right">−{{ Format::money($booking->payment->refunded_pence) }}</td></tr>
                     @endif
@@ -253,7 +256,7 @@
                     <textarea name="description" rows="4" required minlength="10" class="input" placeholder="Tell us what happened">{{ old('description') }}</textarea>
                     @error('description') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                     <button class="btn btn-secondary">Send to ESIAYI</button>
-                    <p class="text-xs text-zinc-500">You can report a problem until {{ Format::when($booking->completed_at->addHours(config('bookings.problem_window_hours'))) }}.</p>
+                    <p class="text-xs text-zinc-500">You can report a problem until {{ Format::when($booking->completed_at->addHours(config('bookings.problem_window_hours'))) }}. This job is covered by the <a href="{{ route('legal.guarantee') }}" class="underline">ESIAYI Guarantee</a>.</p>
                 </form>
             </details>
         @endif

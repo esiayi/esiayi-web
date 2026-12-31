@@ -19,10 +19,10 @@ beforeEach(function () {
     Notification::fake();
 });
 
-it('records that the customer asked for the job inside the cancellation period when they pay', function () {
+it('does not invent an express request when the customer never ticked it', function () {
     [$booking] = paidBooking();
 
-    expect($booking->express_start_requested_at)->not->toBeNull();
+    expect($booking->express_start_requested_at)->toBeNull();
 });
 
 it('asks detailers to confirm their insurance covers customers\' cars', function () {
@@ -50,6 +50,8 @@ it('keeps the National Insurance number encrypted and says what HMRC details are
     expect($business->owner_ni_number)->toBe('AB123456C')
         ->and(DB::table('detailer_businesses')->where('id', $business->id)->value('owner_ni_number'))->not->toContain('AB123456C')
         ->and($business->missingTaxDetails())->toBe(['registered address', 'date of birth']);
+    $business->update(['owner_ni_number' => null, 'owner_utr' => '1234567890']);
+    expect($business->missingTaxDetails())->toBe(['registered address', 'date of birth']);
     Filament::setTenant($business);
     expect(StillNeeded::canView())->toBeTrue();
     Livewire::test(StillNeeded::class)->assertSee('Add your details for HMRC reporting by 31 December: registered address, date of birth.');

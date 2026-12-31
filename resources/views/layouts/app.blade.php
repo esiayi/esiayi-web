@@ -125,13 +125,19 @@
         </div>
         <div class="container-page flex flex-col gap-3 border-t border-white/10 py-6 text-xs sm:flex-row sm:items-center sm:justify-between">
             @php $company = config('legal.company_name'); @endphp
-            <p>© {{ date('Y') }} {{ str_starts_with($company, '[') ? 'ESIAYI' : $company }}</p>
+            <p>
+                © {{ date('Y') }} {{ str_starts_with($company, '[') ? 'ESIAYI' : $company }}
+                @unless (str_starts_with(config('legal.company_number'), '['))
+                    <span class="block sm:inline">· Registered in England and Wales, company {{ config('legal.company_number') }}{{ str_starts_with(config('legal.registered_office'), '[') ? '' : ', '.config('legal.registered_office') }}</span>
+                @endunless
+            </p>
             <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Legal">
                 <a href="{{ route('legal.terms') }}" class="hover:text-white">Terms</a>
                 <a href="{{ route('legal.detailers') }}" class="hover:text-white">Detailer terms</a>
                 <a href="{{ route('legal.privacy') }}" class="hover:text-white">Privacy</a>
                 <a href="{{ route('legal.cookies') }}" class="hover:text-white">Cookies</a>
                 <a href="{{ route('legal.hire') }}" class="hover:text-white">Courtesy car hire</a>
+                <a href="{{ route('legal.guarantee') }}" class="hover:text-white">ESIAYI Guarantee</a>
             </nav>
         </div>
     </footer>

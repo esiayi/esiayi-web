@@ -161,6 +161,7 @@
                         <a href="#services" class="btn btn-primary mt-4 w-full">Choose a service</a>
                     @endif
                     <p class="mt-3 text-center text-sm text-zinc-500">You won't be charged until you confirm.</p>
+                    <p class="mt-2 flex items-center justify-center gap-1.5 text-sm text-zinc-600"><x-heroicon-m-shield-check class="size-4 text-brand" aria-hidden="true" /> Covered by the <a href="{{ route('legal.guarantee') }}" class="underline">ESIAYI Guarantee</a></p>
                 </div>
             </aside>
         </div>

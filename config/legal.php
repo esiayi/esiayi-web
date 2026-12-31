@@ -11,4 +11,7 @@ return [
     'ico_number' => env('LEGAL_ICO_NUMBER') ?: '[ICO registration number]',
     'contact_email' => env('LEGAL_CONTACT_EMAIL') ?: (env('MAIL_FROM_ADDRESS') ?: '[contact email]'),
     'effective_date' => env('LEGAL_EFFECTIVE_DATE') ?: '[date these terms take effect]',
+
+    // The most ESIAYI refunds under its guarantee when a job wasn't done properly and can't be put right.
+    'guarantee_cap' => env('LEGAL_GUARANTEE_CAP') ?: '[amount]',
 ];

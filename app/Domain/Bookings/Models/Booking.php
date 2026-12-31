@@ -168,6 +168,12 @@ class Booking extends Model
         return $this->hasMany(SizeTopUp::class)->orderBy('id');
     }
 
+    /** Whether the job falls inside the 14-day period the customer has to cancel an online booking. */
+    public function startsWithinCoolingOff(): bool
+    {
+        return $this->starts_at->lessThan(($this->created_at ?? now())->addDays(14));
+    }
+
     /** The booking page for this same job again: same detailer, level, car, place and extras. */
     public function rebookUrl(): string
     {
