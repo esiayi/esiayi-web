@@ -120,3 +120,26 @@ it('shows levels inside the one service on the detailer page', function () {
         ->assertSee('Advanced · from £95')
         ->assertDontSee('Full valet Advanced');
 });
+
+it('holds a booking on the level the customer chose, priced from that level', function () {
+    $business = bookableBusiness();
+    $base = $business->services()->sole();
+    $level = advancedLevelFor($base);
+    $customer = User::factory()->customer()->create();
+    carFor($customer);
+    $this->actingAs($customer);
+
+    Livewire::test(BookService::class, ['business' => $business, 'service' => $base])
+        ->set('levelId', $level->id)
+        ->set('addressLine1', '10 Test Street')
+        ->set('postcode', 'SW1A 2AA')
+        ->set('date', '2027-03-02')
+        ->set('startsAt', '2027-03-02T10:00:00Z')
+        ->call('hold')
+        ->assertHasNoErrors();
+
+    $booking = $customer->bookings()->sole();
+    expect($booking->service_id)->toBe($level->id)
+        ->and($booking->total_pence)->toBe(9500)
+        ->and($booking->items->first()->name)->toBe('Full valet Advanced');
+});

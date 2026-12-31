@@ -32,7 +32,7 @@ class BookService extends Component
     private const DAYS_SHOWN = 14;
 
     /** Set by a detailer's own booking link, so customers they bring in count as their clients. */
-    public const OWN_LINK_COOKIE = 'esiayi_via';
+    public const OWN_LINK_SESSION = 'own_link_business_id';
 
     #[Locked]
     public int $businessId;
@@ -154,7 +154,7 @@ class BookService extends Component
     #[Computed]
     public function levelOptions(): Collection
     {
-        return Service::with('prices')
+        return Service::with(['prices', 'business', 'parent'])
             ->where(fn ($q) => $q->whereKey($this->serviceId)->orWhere('parent_service_id', $this->serviceId))
             ->where('is_active', true)
             ->orderByRaw('parent_service_id is not null')
@@ -360,7 +360,7 @@ class BookService extends Component
                 address: ['address_line_1' => $this->addressLine1, 'address_line_2' => $this->addressLine2, 'town' => $this->town, 'postcode' => $this->postcode],
                 notes: $this->notes,
                 courtesyCar: $this->courtesyCar && $this->mode === ServiceMode::Unit->value,
-                viaOwnLink: (int) request()->cookie(self::OWN_LINK_COOKIE) === $this->businessId,
+                viaOwnLink: (int) session(self::OWN_LINK_SESSION) === $this->businessId,
             );
         } catch (SlotTaken $e) {
             $this->startsAt = '';
