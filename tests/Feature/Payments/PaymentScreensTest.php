@@ -119,3 +119,8 @@ it('shows the unit address only once the booking is paid', function () {
     [$paid] = paidBooking();
     $this->actingAs($paid->customer)->get(route('bookings.show', $paid))->assertSee('1 Unit Road');
 });
+
+it("doesn't let Stripe's test-mode advice turn a successful call into an error", function () {
+    // stripe-php raises Stripe's advice headers as PHP warnings unless this is set.
+    expect(getenv('STRIPE_SUPPRESS_NOTICES'))->toBe('true');
+});

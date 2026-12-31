@@ -20,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StripeGateway::class, StripeClientGateway::class);
+
+        // In test and sandbox modes Stripe adds advice to responses, which stripe-php raises as a PHP warning and
+        // Laravel turns into an exception, after the API call has already succeeded. Never let advice fail a request.
+        if (getenv('STRIPE_SUPPRESS_NOTICES') === false) {
+            putenv('STRIPE_SUPPRESS_NOTICES=true');
+        }
         $this->app->bind(\Filament\Auth\Http\Responses\Contracts\LoginResponse::class, PanelLoginResponse::class);
         $this->app->bind(LoginResponse::class, CustomerLoginResponse::class);
     }
