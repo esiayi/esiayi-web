@@ -55,7 +55,7 @@ final class Availability
         $first = CarbonImmutable::parse($firstDate, $this->timezone)->startOfDay();
         $last = min(
             CarbonImmutable::parse($lastDate, $this->timezone)->startOfDay(),
-            CarbonImmutable::now($this->timezone)->startOfDay()->addDays(config('bookings.max_days_ahead')),
+            CarbonImmutable::now($this->timezone)->startOfDay()->addDays($this->business->max_days_ahead ?? config('bookings.max_days_ahead')),
         );
 
         if ($this->stations->isEmpty() || $last->lessThan($first)) {
@@ -81,7 +81,7 @@ final class Availability
             ->get(['station_id', 'starts_at', 'ends_at']);
 
         $step = config('bookings.slot_step_minutes');
-        $earliest = CarbonImmutable::now()->addMinutes(config('bookings.min_notice_minutes'));
+        $earliest = CarbonImmutable::now()->addMinutes($this->business->min_notice_minutes ?? config('bookings.min_notice_minutes'));
         $result = [];
 
         for ($day = $first; $day->lessThanOrEqualTo($last); $day = $day->addDay()) {

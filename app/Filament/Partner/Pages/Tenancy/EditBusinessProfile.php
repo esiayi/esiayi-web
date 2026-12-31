@@ -81,6 +81,21 @@ class EditBusinessProfile extends EditTenantProfile
                 ->accepted($coversMobile)
                 ->visible($coversMobile)
                 ->columnSpanFull(),
+            Section::make('Booking rules')
+                ->description('How much notice you need, and how far ahead customers can book you.')
+                ->columns(2)
+                ->columnSpanFull()
+                ->collapsible()
+                ->schema([
+                    Select::make('min_notice_minutes')
+                        ->label('Minimum notice')
+                        ->placeholder('Standard: '.(config('bookings.min_notice_minutes') / 60).' hours')
+                        ->options([60 => '1 hour', 120 => '2 hours', 240 => '4 hours', 720 => '12 hours', 1440 => '1 day', 2880 => '2 days']),
+                    Select::make('max_days_ahead')
+                        ->label('Customers can book up to')
+                        ->placeholder('Standard: '.config('bookings.max_days_ahead').' days ahead')
+                        ->options([14 => '2 weeks ahead', 28 => '4 weeks ahead', 60 => '2 months ahead', 90 => '3 months ahead']),
+                ]),
             Section::make('For HMRC')
                 ->description('UK law requires platforms to report what each business earned through them to HMRC every January. We keep these details private and use them only for that.')
                 ->columns(2)

@@ -23,12 +23,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable([
     'name', 'slug', 'phone', 'about', 'cover_photo_path', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
     'latitude', 'longitude', 'payouts_enabled', 'stripe_account_id', 'approved_at', 'approved_by', 'status_reason',
-    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at', 'vat_number', 'owner_utr', 'calendar_token',
+    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at', 'vat_number', 'owner_utr', 'calendar_token', 'min_notice_minutes', 'max_days_ahead',
 ])]
 class DetailerBusiness extends Model
 {
@@ -141,6 +142,11 @@ class DetailerBusiness extends Model
     public function readiness(): Readiness
     {
         return Readiness::for($this);
+    }
+
+    public function hasBlocked(User $customer): bool
+    {
+        return DB::table('blocked_customers')->where('detailer_business_id', $this->id)->where('user_id', $customer->id)->exists();
     }
 
     /** The link a calendar app subscribes to for this business's jobs, made the first time it's asked for. */

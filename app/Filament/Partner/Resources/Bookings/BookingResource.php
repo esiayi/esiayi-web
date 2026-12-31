@@ -40,7 +40,7 @@ class BookingResource extends Resource
     {
         return BookingViews::table($table, forStaff: false)
             ->recordUrl(fn (Booking $record) => self::getUrl('view', ['record' => $record]))
-            ->recordActions(BookingActions::forDetailer());
+            ->recordActions(BookingActions::forDetailerRow());
     }
 
     public static function getPages(): array

@@ -61,6 +61,10 @@ final class HoldSlot
             throw new BookingNotAllowed("{$service->name} isn't done that way.");
         }
 
+        if ($business->hasBlocked($customer)) {
+            throw new BookingNotAllowed('This detailer can\'t take your booking. Try another detailer nearby.');
+        }
+
         if ($vehicle->user_id !== $customer->id) {
             throw new BookingNotAllowed('Choose one of your own cars.');
         }

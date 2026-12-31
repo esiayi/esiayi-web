@@ -14,11 +14,13 @@ use App\Domain\Catalogue\Enums\SizeClass;
 use App\Domain\Payments\Actions\RefundPayment;
 use App\Support\Format;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
 
 /** Booking actions, shared by the bookings lists and the booking pages in both panels. */
 final class BookingActions
@@ -26,7 +28,13 @@ final class BookingActions
     /** @return list<Action> */
     public static function forDetailer(): array
     {
-        return [self::onTheWay(), self::biggerCar(), self::waiveTopUp(), self::start(), self::complete(), self::detailerCancel()];
+        return [self::onTheWay(), self::biggerCar(), self::waiveTopUp(), self::start(), self::complete(), self::detailerCancel(), self::blockCustomer()];
+    }
+
+    /** For a row in the bookings list: the job-day steps up front, everything else in a menu. @return list<Action|ActionGroup> */
+    public static function forDetailerRow(): array
+    {
+        return [self::onTheWay(), self::start(), self::complete(), ActionGroup::make([self::biggerCar(), self::waiveTopUp(), self::detailerCancel(), self::blockCustomer()])];
     }
 
     /** @return list<Action> */
@@ -170,6 +178,27 @@ final class BookingActions
                 Notification::make()->success()->title('Cancelled and refunded')->send();
             })
             ->after(fn (Booking $record) => $record->refresh());
+    }
+
+    public static function blockCustomer(): Action
+    {
+        return Action::make('blockCustomer')
+            ->label('Don\'t take this customer again')
+            ->icon(Heroicon::OutlinedNoSymbol)
+            ->color('gray')
+            ->visible(fn (Booking $record) => $record->customer && ! $record->business->hasBlocked($record->customer))
+            ->requiresConfirmation()
+            ->modalHeading('Stop taking bookings from this customer?')
+            ->modalDescription('They won\'t be able to book you again. This booking isn\'t affected, and ESIAYI can see the reason.')
+            ->modalSubmitActionLabel('Yes, stop their bookings')
+            ->schema([Textarea::make('reason')->label('Reason, for ESIAYI only')->required()->maxLength(500)])
+            ->action(function (Booking $record, array $data) {
+                DB::table('blocked_customers')->insertOrIgnore([
+                    'detailer_business_id' => $record->detailer_business_id, 'user_id' => $record->customer_id,
+                    'blocked_by' => auth()->id(), 'reason' => $data['reason'], 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                Notification::make()->success()->title('Done. They can\'t book you again.')->send();
+            });
     }
 
     public static function refund(): Action
