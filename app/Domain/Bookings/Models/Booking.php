@@ -162,6 +162,12 @@ class Booking extends Model
         return $this->hasMany(BookingItem::class);
     }
 
+    /** @return HasMany<BookingMessage, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(BookingMessage::class)->orderBy('id');
+    }
+
     /** @return HasMany<SizeTopUp, $this> */
     public function topUps(): HasMany
     {

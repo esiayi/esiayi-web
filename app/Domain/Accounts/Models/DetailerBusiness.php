@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'name', 'slug', 'phone', 'about', 'cover_photo_path', 'status', 'service_mode', 'base_postcode', 'coverage_miles', 'unit_address',
     'latitude', 'longitude', 'payouts_enabled', 'stripe_account_id', 'approved_at', 'approved_by', 'status_reason',
-    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at', 'vat_number', 'owner_utr',
+    'legal_type', 'company_number', 'owner_date_of_birth', 'owner_ni_number', 'registered_address', 'no_run_off_confirmed_at', 'vat_number', 'owner_utr', 'calendar_token',
 ])]
 class DetailerBusiness extends Model
 {
@@ -141,6 +141,16 @@ class DetailerBusiness extends Model
     public function readiness(): Readiness
     {
         return Readiness::for($this);
+    }
+
+    /** The link a calendar app subscribes to for this business's jobs, made the first time it's asked for. */
+    public function calendarFeedUrl(): string
+    {
+        if (! $this->calendar_token) {
+            $this->update(['calendar_token' => Str::random(40)]);
+        }
+
+        return route('calendar.business', $this->calendar_token);
     }
 
     /** What HMRC's platform reporting needs from this seller that we don't have yet. @return list<string> */

@@ -3,6 +3,9 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* The customer site has no dark theme: dark: styles only apply inside an element marked .dark, as in the portals. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-display: 'Barlow Condensed', 'Arial Narrow', -apple-system, sans-serif;

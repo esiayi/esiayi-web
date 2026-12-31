@@ -43,7 +43,8 @@ class BookingController
 
         return view('bookings.show', [
             'booking' => $booking->load(['business', 'items', 'station', 'payment', 'photos', 'review', 'issues', 'rental.car', 'rental.inspections', 'topUps']),
-            'moreServices' => $booking->business->services()->where('is_active', true)->whereKeyNot($booking->service_id)
+            'moreServices' => $booking->business->services()->whereNull('parent_service_id')->where('is_active', true)
+                ->whereKeyNot($booking->service?->parent_service_id ?? $booking->service_id)
                 ->has('prices')->with('prices')->orderBy('name')->limit(3)->get(),
         ]);
     }

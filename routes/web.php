@@ -29,6 +29,7 @@ Route::prefix('legal')->name('legal.')->group(function () {
 });
 Route::get('/car-valeting/{district}', [AreaController::class, 'show'])->where('district', '[A-Za-z]{1,2}[0-9][0-9A-Za-z]?')->name('areas.show');
 Route::get('/sitemap.xml', [AreaController::class, 'sitemap'])->name('sitemap');
+Route::get('/calendar/jobs/{token}.ics', [CalendarController::class, 'business'])->middleware('throttle:60,1')->name('calendar.business');
 Route::get('/robots.txt', [AreaController::class, 'robots'])->name('robots');
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');

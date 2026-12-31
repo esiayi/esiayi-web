@@ -3,6 +3,7 @@
 
 @source '../../../app/Filament/**/*.php';
 @source '../../../resources/views/filament/**/*.blade.php';
+@source '../../../resources/views/livewire/booking-chat.blade.php';
 
 @theme {
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;

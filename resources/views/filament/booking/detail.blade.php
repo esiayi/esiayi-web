@@ -183,6 +183,12 @@
             </x-filament::section>
         @endforeach
 
+        @if ($booking->payment?->status->isPaid() && (App\Domain\Bookings\Actions\SendBookingMessage::isOpen($booking) || $booking->messages()->exists()))
+            <x-filament::section :heading="$forStaff ? 'Messages' : 'Messages with the customer'">
+                <livewire:booking-chat :booking="$booking" :as="$forStaff ? 'staff' : 'detailer'" :key="'chat-'.$booking->id" />
+            </x-filament::section>
+        @endif
+
         <x-filament::section heading="Timeline">
             <ol class="relative space-y-5 border-s border-gray-200 ps-5 dark:border-white/10">
                 @foreach ($booking->events->sortBy('id') as $event)

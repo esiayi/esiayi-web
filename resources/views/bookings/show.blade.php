@@ -201,6 +201,13 @@
             </section>
         @endif
 
+        @if ($paid && $live && (App\Domain\Bookings\Actions\SendBookingMessage::isOpen($booking) || $booking->messages()->exists()))
+            <section class="card mt-8 p-5">
+                <h2 class="text-lg font-semibold">Messages with {{ $booking->business->name }}</h2>
+                <div class="mt-4"><livewire:booking-chat :booking="$booking" as="customer" :key="'chat-'.$booking->id" /></div>
+            </section>
+        @endif
+
         @if ($booking->photos->isNotEmpty())
             <section class="mt-10">
                 <h2 class="text-xl font-semibold tracking-tight">Before and after</h2>

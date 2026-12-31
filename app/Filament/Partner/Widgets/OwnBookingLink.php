@@ -26,6 +26,7 @@ class OwnBookingLink extends Widget
 
         return [
             'url' => route('detailers.own-link', Filament::getTenant()),
+            'calendarUrl' => Filament::getTenant()->calendarFeedUrl(),
             'ownPercent' => rtrim(rtrim(number_format($own, 2), '0'), '.'),
             'newPercent' => rtrim(rtrim(number_format($new, 2), '0'), '.'),
             'cheaper' => $own < $new,
