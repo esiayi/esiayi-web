@@ -7,6 +7,9 @@ use App\Domain\Fleet\Jobs\CheckFleetCompliance;
 use App\Domain\Payments\Actions\Reconcile;
 use App\Domain\Payments\Jobs\PayDetailers;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Bookings\Models\Booking;
+use App\Support\Demo\DemoClock;
+use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -41,3 +44,18 @@ Schedule::command('payments:reconcile')->dailyAt('03:00')->withoutOverlapping();
 Schedule::job(new SendReminders)->everyFiveMinutes()->name('send-reminders')->withoutOverlapping();
 Schedule::job(new WarnExpiringDocuments)->dailyAt('08:00')->timezone(config('app.display_timezone'))->name('warn-expiring-documents');
 Schedule::job(new CheckFleetCompliance)->dailyAt('07:00')->timezone(config('app.display_timezone'))->name('check-fleet-compliance');
+
+// Local walkthroughs only: move a booking's clock instead of waiting for it.
+Artisan::command('demo:start-soon {reference}', function (DemoClock $clock, string $reference) {
+    $booking = Booking::where('reference', strtoupper($reference))->firstOrFail();
+    $startsAt = $clock->startSoon($booking);
+    $this->info("{$booking->reference} now starts at ".Format::local($startsAt)->format('H:i').'. The detailer can start it now.');
+})->purpose('Demo: bring a paid booking forward so it starts in five minutes');
+
+Artisan::command('demo:skip-ahead {reference}', function (DemoClock $clock, string $reference) {
+    $booking = Booking::where('reference', strtoupper($reference))->firstOrFail();
+    $payout = $clock->skipAhead($booking);
+    $this->info($payout
+        ? "{$booking->reference} finished two days ago. Paid ".Format::money($payout->amount_pence)." to {$booking->business->name} (Stripe transfer {$payout->stripe_transfer_id})."
+        : "{$booking->reference} finished two days ago, but nothing was paid: ".$clock->whyNotPaid($booking));
+})->purpose('Demo: pretend a paid job finished two days ago and pay the detailer');
