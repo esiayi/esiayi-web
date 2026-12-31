@@ -118,8 +118,9 @@ class LocalDemoSeeder extends Seeder
         $customer->driverChecks()->create(['full_name' => $customer->name, 'date_of_birth' => now()->subYears(34), 'licence_number' => 'CUSTO904019DC9AB', 'check_code' => 'Ab12Cd34',
             'points_declared' => 0, 'licence_photo_path' => "licences/{$customer->id}/demo-licence.jpg", 'status' => DriverCheckStatus::Approved, 'approved_until' => now()->addYear()]);
 
-        // Paid without Stripe, so the job-day screens have something to work on locally.
-        $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->addMinutes(30)->startOfMinute(), BookingStatus::Confirmed);
+        // Paid without Stripe, so the job-day screens have something to work on locally. Kept off today and clear of
+        // 10:00, so a booking made during a walkthrough can be moved onto Bay A right now with demo:start-soon.
+        $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->nextWeekday()->setTime(14, 0), BookingStatus::Confirmed);
 
         $past = $this->paidBooking($bright, $bay, $valet, $car, now()->toImmutable()->subDays(5)->setTime(10, 0), BookingStatus::PaidOut);
         $past->payout()->create(['detailer_business_id' => $bright->id, 'stripe_transfer_id' => 'tr_demo_'.$past->id, 'amount_pence' => $past->detailer_share_pence]);

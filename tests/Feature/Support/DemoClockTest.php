@@ -1,8 +1,12 @@
 <?php
 
 use App\Domain\Bookings\Enums\BookingStatus;
+use App\Domain\Bookings\Models\Booking;
 use App\Support\Demo\DemoClock;
+use Database\Seeders\LocalDemoSeeder;
+use Database\Seeders\ServiceCategorySeeder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     atLondonTime('2027-03-01 08:00');
@@ -52,4 +56,12 @@ it('refuses to touch anything but a local copy', function () {
     app()->detectEnvironment(fn () => 'production');
 
     expect(fn () => app(DemoClock::class)->startSoon($booking))->toThrow(RuntimeException::class, 'only run on a local copy');
+});
+
+it('seeds nothing for the rest of today, so a walkthrough booking can be started now', function () {
+    Storage::fake(config('filesystems.documents_disk'));
+    $this->seed([ServiceCategorySeeder::class, LocalDemoSeeder::class]);
+
+    expect(Booking::where('blocked_until', '>', now())->where('starts_at', '<', now()->endOfDay())->exists())->toBeFalse()
+        ->and(Booking::where('starts_at', '>', now())->count())->toBe(1);
 });

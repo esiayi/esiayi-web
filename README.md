@@ -41,7 +41,7 @@ Without Stripe keys the site still works up to holding a time, and says online p
 2. Pay with Stripe's test card 4242 4242 4242 4242, any future date and any CVC. The page you come back to asks Stripe directly, so the booking confirms even without webhooks.
 3. For webhooks too (refunds made in Stripe, disputes, detailer onboarding), run `docker compose --profile stripe up -d stripe` and copy the `whsec_` secret from `docker compose logs stripe` into `STRIPE_WEBHOOK_SECRET`.
 
-The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out. The seed also adds a paid booking for the demo customer starting 30 minutes after seeding, so you can try Start and Mark done in the detailer portal, and a reviewed one from last week.
+The demo detailers have payouts switched on by the seeder and no Stripe account, so they can be booked but are never paid out. The seed also adds a paid booking for the demo customer at 14:00 on the next weekday and a reviewed one from last week. To try Start and Mark done in the detailer portal now, run `php artisan demo:start-soon <reference>` on a paid booking.
 
 The demo customer has an approved driver check and there are two fleet cars, so a unit booking at Bright Detailing can add a courtesy car.
 
