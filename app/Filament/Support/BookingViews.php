@@ -40,7 +40,9 @@ final class BookingViews
                 $forStaff ? TextColumn::make('reference')->searchable()->toggleable(isToggledHiddenByDefault: true) : null,
             ])))
             ->filters([
-                Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $query) => $query->where('ends_at', '>=', now())),
+                Filter::make('upcoming')->label('Coming up')->default()->query(fn (Builder $query) => $query
+                    ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::InProgress])
+                    ->where('ends_at', '>=', now())),
                 SelectFilter::make('status')->options(collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s) => [$s->value => $s->label()])),
             ]);
     }

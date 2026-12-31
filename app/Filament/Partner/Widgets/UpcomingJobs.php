@@ -32,6 +32,7 @@ class UpcomingJobs extends TableWidget
                 ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::InProgress])
                 ->where('ends_at', '>=', now()))
             ->defaultSort('starts_at')
+            ->recordUrl(fn (Booking $record) => BookingResource::getUrl('view', ['record' => $record]))
             ->paginated([5])
             ->emptyStateHeading('Nothing booked yet')
             ->emptyStateDescription('New bookings appear here, and we email you each one.')
