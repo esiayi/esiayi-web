@@ -9,6 +9,7 @@ use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Livewire\BookService;
 use App\Livewire\DriverCheckForm;
 use App\Livewire\ManageVehicles;
+use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Support\Postcodes;
 use Illuminate\Http\Request;
@@ -31,6 +32,13 @@ Route::post('/waitlist', function (Request $request) {
 
     return redirect()->route('home')->with('status', "Thanks. We'll email you when you can book near {$data['postcode']}.");
 })->middleware('throttle:5,1')->name('waitlist');
+
+// From the link in a rebooking reminder; signed, so it works without signing in.
+Route::get('/reminders/off/{user}', function (User $user) {
+    $user->update(['reminders_opted_out_at' => now()]);
+
+    return redirect()->route('home')->with('status', 'Done. We won\'t send you rebooking reminders again.');
+})->middleware('signed')->name('reminders.off');
 
 // Anyone can put a booking together; the account is created or signed in to at the moment they hold the time.
 Route::get('/book/{business:slug}/{service}', BookService::class)->scopeBindings()->name('book');

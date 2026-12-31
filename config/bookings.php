@@ -24,6 +24,9 @@ return [
         'late_refund_percent' => 50,
     ],
 
+    // After a finished job, customers who haven't booked again get one "time for another" email this many days later.
+    'rebook_reminder_days' => (int) env('REBOOK_REMINDER_DAYS', 70),
+
     // How long after a job the customer can report a problem. Payouts wait for this.
     'problem_window_hours' => 48,
 

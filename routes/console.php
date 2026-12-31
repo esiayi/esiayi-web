@@ -2,6 +2,7 @@
 
 use App\Domain\Accounts\Jobs\WarnExpiringDocuments;
 use App\Domain\Bookings\Actions\ExpireHolds;
+use App\Domain\Bookings\Jobs\SendRebookReminders;
 use App\Domain\Bookings\Jobs\SendReminders;
 use App\Domain\Bookings\Models\Booking;
 use App\Domain\Fleet\Jobs\CheckFleetCompliance;
@@ -42,6 +43,7 @@ Artisan::command('payments:reconcile {date?}', function (Reconcile $reconcile, S
 Schedule::command('payments:reconcile')->dailyAt('03:00')->withoutOverlapping();
 
 Schedule::job(new SendReminders)->everyFiveMinutes()->name('send-reminders')->withoutOverlapping();
+Schedule::job(new SendRebookReminders)->dailyAt('10:00')->timezone(config('app.display_timezone'))->name('send-rebook-reminders')->withoutOverlapping();
 Schedule::job(new WarnExpiringDocuments)->dailyAt('08:00')->timezone(config('app.display_timezone'))->name('warn-expiring-documents');
 Schedule::job(new CheckFleetCompliance)->dailyAt('07:00')->timezone(config('app.display_timezone'))->name('check-fleet-compliance');
 

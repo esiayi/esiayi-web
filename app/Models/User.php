@@ -27,7 +27,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 
-#[Fillable(['name', 'email', 'phone', 'password', 'role', 'stripe_customer_id', 'terms_accepted_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role', 'stripe_customer_id', 'terms_accepted_at', 'reminders_opted_out_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasTenants, MustVerifyEmail
 {
@@ -41,6 +41,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     protected function casts(): array
     {
         return [
+            'reminders_opted_out_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
             'password' => 'hashed',

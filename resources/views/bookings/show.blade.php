@@ -277,6 +277,16 @@
             </div>
         @endif
 
+        @if (in_array($booking->status, [BookingStatus::Completed, BookingStatus::PaidOut], true) && $booking->service_id)
+            <div class="card mt-10 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-semibold">Book {{ $booking->business->name }} again</h2>
+                    <p class="text-[15px] text-zinc-600">Same car, place and extras, filled in for you. Pick a new time.</p>
+                </div>
+                <a href="{{ $booking->rebookUrl() }}" class="btn btn-primary shrink-0">Book again</a>
+            </div>
+        @endif
+
         @if (! $booking->isHeld() && $moreServices->isNotEmpty())
             <section class="mt-12">
                 <h2 class="text-xl font-semibold tracking-tight">More from {{ $booking->business->name }}</h2>

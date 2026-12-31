@@ -98,6 +98,35 @@ class BookService extends Component
         $this->vehicleId = auth()->user()?->vehicles()->latest('id')->value('id');
         $this->addingVehicle = $this->vehicleId === null;
         $this->postcode = session('search.postcode', '');
+
+        if ($again = request()->query('again')) {
+            $this->prefillFrom((string) $again);
+        }
+    }
+
+    /** "Book again": the same car, place and extras as an earlier booking of this customer's. */
+    private function prefillFrom(string $reference): void
+    {
+        $previous = auth()->user()?->bookings()->with('items')->where('reference', $reference)->where('detailer_business_id', $this->businessId)->first();
+
+        if ($previous === null) {
+            return;
+        }
+
+        if ($previous->customer_vehicle_id && auth()->user()->vehicles()->whereKey($previous->customer_vehicle_id)->exists()) {
+            $this->vehicleId = $previous->customer_vehicle_id;
+            $this->addingVehicle = false;
+        }
+
+        if (in_array($previous->mode, $this->modes(), true)) {
+            $this->mode = $previous->mode->value;
+        }
+
+        $this->addOnIds = $previous->items->pluck('add_on_id')->filter()->intersect($this->addOns->pluck('id'))->values()->all();
+        $this->addressLine1 = (string) $previous->address_line_1;
+        $this->addressLine2 = (string) $previous->address_line_2;
+        $this->town = (string) $previous->town;
+        $this->postcode = (string) ($previous->postcode ?: $this->postcode);
     }
 
     public function render()

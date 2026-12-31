@@ -18,8 +18,8 @@
                 <ul class="mt-4 divide-y divide-zinc-200 border-y border-zinc-200">
                     @foreach ($list as $booking)
                         @php $local = Format::local($booking->starts_at); @endphp
-                        <li>
-                            <a href="{{ route('bookings.show', $booking) }}" class="flex items-center gap-4 py-4 transition hover:bg-zinc-50 sm:-mx-3 sm:px-3">
+                        <li class="flex items-center gap-2">
+                            <a href="{{ route('bookings.show', $booking) }}" class="flex min-w-0 flex-1 items-center gap-4 py-4 transition hover:bg-zinc-50 sm:-mx-3 sm:px-3">
                                 <span class="flex w-14 shrink-0 flex-col items-center rounded-xl border border-zinc-200 py-1.5">
                                     <span class="text-[11px] font-semibold text-red-600 uppercase">{{ $local->format('M') }}</span>
                                     <span class="text-xl leading-none font-semibold">{{ $local->format('j') }}</span>
@@ -30,6 +30,9 @@
                                 </span>
                                 <span class="badge shrink-0">{{ $booking->status->customerLabel() }}</span>
                             </a>
+                            @if ($heading === 'Past' && $booking->service_id && in_array($booking->status, [App\Domain\Bookings\Enums\BookingStatus::Completed, App\Domain\Bookings\Enums\BookingStatus::PaidOut], true))
+                                <a href="{{ $booking->rebookUrl() }}" class="btn btn-secondary btn-sm shrink-0">Book again</a>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
