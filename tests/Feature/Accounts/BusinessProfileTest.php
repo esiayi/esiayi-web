@@ -16,7 +16,7 @@ it('tidies the postcode and looks it up again when it changes', function () {
     $business = actingAsDetailer(['service_mode' => ServiceMode::Mobile]);
 
     Livewire::test(EditBusinessProfile::class)
-        ->fillForm(['name' => $business->name, 'base_postcode' => 'e16an', 'coverage_miles' => 10])
+        ->fillForm(['name' => $business->name, 'base_postcode' => 'e16an', 'coverage_miles' => 10, 'no_run_off_confirmed_at' => true])
         ->call('save')
         ->assertHasNoFormErrors();
 
@@ -29,7 +29,7 @@ it('asks mobile detailers how far they travel', function () {
     actingAsDetailer(['service_mode' => ServiceMode::Mobile]);
 
     Livewire::test(EditBusinessProfile::class)
-        ->fillForm(['coverage_miles' => null])
+        ->fillForm(['coverage_miles' => null, 'no_run_off_confirmed_at' => true])
         ->call('save')
         ->assertHasFormErrors(['coverage_miles' => 'required']);
 });
@@ -64,6 +64,7 @@ it('keeps uploaded documents private, under the business', function () {
             'type' => DocumentType::PublicLiabilityInsurance->value,
             'path' => UploadedFile::fake()->create('insurance.pdf', 200, 'application/pdf'),
             'expires_at' => now()->addYear()->toDateString(),
+            'covers_customer_vehicles' => true,
         ])
         ->assertHasNoActionErrors();
 

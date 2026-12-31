@@ -61,7 +61,8 @@ final class SyncPaymentIntent
             // Still pending means nobody else could have taken the slot: the constraint keeps it until it expires.
             if ($booking->status === BookingStatus::PendingPayment) {
                 $booking->moveTo(BookingStatus::Confirmed, note: 'Paid');
-                $booking->update(['confirmed_at' => now()]);
+                // Paying says, in the customer's words on the pay screen, that they want the job on the date they chose.
+                $booking->update(['confirmed_at' => now(), 'express_start_requested_at' => now()]);
 
                 return ['confirmed', $booking];
             }

@@ -4,10 +4,15 @@ namespace App\Filament\Partner\Pages\Tenancy;
 
 use App\Support\Postcodes;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Pages\Tenancy\EditTenantProfile;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class EditBusinessProfile extends EditTenantProfile
@@ -68,6 +73,43 @@ class EditBusinessProfile extends EditTenantProfile
                 ->rows(4)
                 ->maxLength(1000)
                 ->columnSpanFull(),
+            Checkbox::make('no_run_off_confirmed_at')
+                ->label('I use waterless products or collect my waste water, so no detergent goes into street drains')
+                ->helperText('Street drains run straight to rivers, and polluting them can mean an unlimited fine. Customers see "No run-off" on your page.')
+                ->formatStateUsing(fn ($state) => (bool) $state)
+                ->dehydrateStateUsing(fn ($state) => $state ? (Filament::getTenant()->no_run_off_confirmed_at ?? now()) : null)
+                ->accepted($coversMobile)
+                ->visible($coversMobile)
+                ->columnSpanFull(),
+            Section::make('For HMRC')
+                ->description('UK law requires platforms to report what each business earned through them to HMRC every January. We keep these details private and use them only for that.')
+                ->columns(2)
+                ->columnSpanFull()
+                ->collapsible()
+                ->schema([
+                    Select::make('legal_type')
+                        ->label('You trade as')
+                        ->options(['sole_trader' => 'A sole trader', 'company' => 'A limited company or LLP'])
+                        ->live(),
+                    TextInput::make('registered_address')
+                        ->label(fn (Get $get) => $get('legal_type') === 'company' ? 'Registered office address' : 'Home or business address')
+                        ->maxLength(255),
+                    TextInput::make('company_number')
+                        ->label('Company number')
+                        ->maxLength(20)
+                        ->visible(fn (Get $get) => $get('legal_type') === 'company'),
+                    DatePicker::make('owner_date_of_birth')
+                        ->label('Your date of birth')
+                        ->maxDate(now()->subYears(16))
+                        ->visible(fn (Get $get) => $get('legal_type') === 'sole_trader'),
+                    TextInput::make('owner_ni_number')
+                        ->label('National Insurance number')
+                        ->placeholder('AB 12 34 56 C')
+                        ->regex('/^\s*[A-CEGHJ-PR-TW-Z]{2}\s*\d{2}\s*\d{2}\s*\d{2}\s*[A-D]\s*$/i')
+                        ->validationMessages(['regex' => 'Enter a National Insurance number, like AB 12 34 56 C.'])
+                        ->dehydrateStateUsing(fn (?string $state) => $state ? strtoupper(preg_replace('/\s+/', '', $state)) : null)
+                        ->visible(fn (Get $get) => $get('legal_type') === 'sole_trader'),
+                ]),
         ]);
     }
 }

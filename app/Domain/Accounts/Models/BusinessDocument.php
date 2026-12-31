@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['detailer_business_id', 'type', 'path', 'original_name', 'expires_at', 'uploaded_by', 'expiry_warned_at'])]
+#[Fillable(['detailer_business_id', 'type', 'path', 'original_name', 'expires_at', 'uploaded_by', 'expiry_warned_at', 'covers_customer_vehicles'])]
 class BusinessDocument extends Model
 {
     protected static function booted(): void
@@ -25,6 +25,7 @@ class BusinessDocument extends Model
     protected function casts(): array
     {
         return [
+            'covers_customer_vehicles' => 'boolean',
             'type' => DocumentType::class,
             'expires_at' => 'immutable_date',
         ];

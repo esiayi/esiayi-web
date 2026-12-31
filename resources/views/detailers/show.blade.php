@@ -30,6 +30,9 @@
             </div>
             <ul class="mt-8 flex flex-wrap gap-2 lg:max-w-[calc(100%-400px)]">
                 <li class="flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-2 text-sm"><x-heroicon-m-shield-check class="size-4 text-brand" aria-hidden="true" /> Insured, checked by us</li>
+                @if ($business->service_mode->coversMobile() && $business->no_run_off_confirmed_at)
+                    <li class="flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-2 text-sm"><x-heroicon-m-beaker class="size-4 text-brand" aria-hidden="true" /> No run-off into drains</li>
+                @endif
                 <li class="flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-2 text-sm"><x-heroicon-m-check-badge class="size-4 text-brand" aria-hidden="true" /> Approved since {{ $business->approved_at?->format('M Y') }}</li>
                 <li class="flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-2 text-sm"><x-heroicon-m-camera class="size-4 text-brand" aria-hidden="true" /> Before and after photos</li>
             </ul>

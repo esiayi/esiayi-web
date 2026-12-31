@@ -72,10 +72,14 @@ class DetailerBusinessInfolist
                         RepeatableEntry::make('documents')
                             ->hiddenLabel()
                             ->placeholder('No documents uploaded yet.')
-                            ->columns(4)
+                            ->columns(5)
                             ->schema([
                                 TextEntry::make('type')
                                     ->formatStateUsing(fn (DocumentType $state) => $state->label()),
+                                TextEntry::make('covers_customer_vehicles')
+                                    ->label('Covers customers\' cars')
+                                    ->state(fn (BusinessDocument $record) => $record->type === DocumentType::PublicLiabilityInsurance ? ($record->covers_customer_vehicles ? 'Detailer says yes: check the policy' : 'Not confirmed') : 'n/a')
+                                    ->color(fn (BusinessDocument $record) => $record->type === DocumentType::PublicLiabilityInsurance && ! $record->covers_customer_vehicles ? 'danger' : null),
                                 TextEntry::make('original_name')
                                     ->label('File')
                                     ->url(fn (BusinessDocument $record) => $record->temporaryUrl(), shouldOpenInNewTab: true)
@@ -89,6 +93,24 @@ class DetailerBusinessInfolist
                                     ->label('Uploaded')
                                     ->date('j M Y'),
                             ]),
+                    ]),
+                Section::make('Compliance')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->schema([
+                        TextEntry::make('no_run_off_confirmed_at')
+                            ->label('No run-off on mobile jobs')
+                            ->state(fn (DetailerBusiness $record) => $record->service_mode->coversMobile() ? ($record->no_run_off_confirmed_at ? 'Confirmed '.$record->no_run_off_confirmed_at->format('j M Y') : 'Not confirmed') : 'Unit only'),
+                        TextEntry::make('legal_type')
+                            ->label('Trades as')
+                            ->formatStateUsing(fn (?string $state) => match ($state) {
+                                'company' => 'Limited company or LLP', 'sole_trader' => 'Sole trader', default => 'Not given'
+                            })
+                            ->placeholder('Not given'),
+                        TextEntry::make('tax_details')
+                            ->label('HMRC reporting details')
+                            ->state(fn (DetailerBusiness $record) => ($missing = $record->missingTaxDetails()) ? 'Missing: '.implode(', ', $missing) : 'Complete')
+                            ->color(fn (DetailerBusiness $record) => $record->missingTaxDetails() ? 'warning' : 'success'),
                     ]),
                 Section::make('People')
                     ->columnSpanFull()

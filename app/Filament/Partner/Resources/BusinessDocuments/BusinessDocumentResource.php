@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -60,6 +61,11 @@ class BusinessDocumentResource extends Resource
                 DatePicker::make('expires_at')
                     ->label('Expires on')
                     ->required(fn (Get $get) => $get('type') === DocumentType::PublicLiabilityInsurance->value),
+                Checkbox::make('covers_customer_vehicles')
+                    ->label('This policy covers damage to customers\' cars while I\'m working on them')
+                    ->helperText('Plain public liability cover often doesn\'t. Ask your insurer for "customers\' vehicles" or "care, custody and control" cover. ESIAYI checks this before approving you.')
+                    ->visible(fn (Get $get) => $get('type') === DocumentType::PublicLiabilityInsurance->value)
+                    ->accepted(fn (Get $get) => $get('type') === DocumentType::PublicLiabilityInsurance->value),
             ]);
     }
 
