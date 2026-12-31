@@ -11,6 +11,8 @@ class StillNeeded extends Widget
 {
     protected static ?int $sort = -1;
 
+    protected static bool $isLazy = false;
+
     protected int|string|array $columnSpan = 'full';
 
     protected string $view = 'filament.partner.widgets.still-needed';

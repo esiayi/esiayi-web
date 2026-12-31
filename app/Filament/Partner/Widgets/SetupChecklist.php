@@ -12,7 +12,7 @@ use Filament\Widgets\Widget;
 
 class SetupChecklist extends Widget
 {
-    protected static ?int $sort = -1;
+    protected static ?int $sort = -2;
 
     protected static bool $isLazy = false;
 

@@ -8,9 +8,11 @@ use Filament\Widgets\Widget;
 /** The detailer's own booking link: customers they bring in through it count as their clients. */
 class OwnBookingLink extends Widget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
 
-    protected int|string|array $columnSpan = 'full';
+    protected static bool $isLazy = false;
+
+    protected int|string|array $columnSpan = ['md' => 2, 'lg' => 2];
 
     protected string $view = 'filament.partner.widgets.own-booking-link';
 
