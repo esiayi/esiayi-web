@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Accounts\Models\DetailerBusiness;
+use App\Http\Controllers\AreaController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DetailerController;
@@ -25,6 +26,9 @@ Route::prefix('legal')->name('legal.')->group(function () {
     Route::view('/cookies', 'legal.cookies')->name('cookies');
     Route::view('/courtesy-car', 'legal.hire-terms')->name('hire');
 });
+Route::get('/car-valeting/{district}', [AreaController::class, 'show'])->where('district', '[A-Za-z]{1,2}[0-9][0-9A-Za-z]?')->name('areas.show');
+Route::get('/sitemap.xml', [AreaController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [AreaController::class, 'robots'])->name('robots');
 Route::get('/detailers', SearchController::class)->middleware('throttle:60,1')->name('search');
 Route::get('/detailers/{business:slug}', [DetailerController::class, 'show'])->name('detailers.show');
 // A detailer's own booking link, for their van, Instagram or WhatsApp. Customers who come through it are their clients.

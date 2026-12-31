@@ -13,6 +13,7 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    {{ $head ?? '' }}
 </head>
 <body class="flex min-h-full flex-col bg-white font-sans text-ink antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
@@ -97,6 +98,15 @@
                     <li><a href="{{ route('home') }}#how-it-works" class="hover:text-white">How it works</a></li>
                     <li><a href="{{ route('home') }}#questions" class="hover:text-white">Questions</a></li>
                 </ul>
+                @php $areas = array_slice(app(App\Domain\Search\AreaPages::class)->live(), 0, 8, true); @endphp
+                @if ($areas)
+                    <p class="mt-8 font-semibold text-white">Areas</p>
+                    <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                        @foreach ($areas as $code => $area)
+                            <li><a href="{{ route('areas.show', strtolower($code)) }}" class="hover:text-white">{{ $code }}{{ $area['borough'] ? ', '.$area['borough'] : '' }}</a></li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
             <div>
                 <p class="font-semibold text-white">Detailers</p>

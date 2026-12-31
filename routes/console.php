@@ -9,6 +9,7 @@ use App\Domain\Fleet\Jobs\CheckFleetCompliance;
 use App\Domain\Payments\Actions\Reconcile;
 use App\Domain\Payments\Jobs\PayDetailers;
 use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Search\AreaPages;
 use App\Support\Demo\DemoClock;
 use App\Support\Format;
 use Carbon\CarbonImmutable;
@@ -61,3 +62,10 @@ Artisan::command('demo:skip-ahead {reference}', function (DemoClock $clock, stri
         ? "{$booking->reference} finished two days ago. Paid ".Format::money($payout->amount_pence)." to {$booking->business->name} (Stripe transfer {$payout->stripe_transfer_id})."
         : "{$booking->reference} finished two days ago, but nothing was paid: ".$clock->whyNotPaid($booking));
 })->purpose('Demo: pretend a paid job finished two days ago and pay the detailer');
+
+// Area pages go live or come down as detailers join, leave or change how far they travel.
+Schedule::call(fn () => app(AreaPages::class)->refresh())->dailyAt('05:00')->name('refresh-area-pages')->withoutOverlapping();
+Artisan::command('seo:refresh-areas', function () {
+    $live = app(AreaPages::class)->refresh();
+    $this->info(count($live).' area pages live: '.implode(', ', array_keys($live)));
+})->purpose('Work out which postcode districts have detailers, for area pages and the sitemap');

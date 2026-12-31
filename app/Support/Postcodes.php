@@ -46,6 +46,32 @@ final class Postcodes
      *
      * @return array{latitude: float, longitude: float}|null
      */
+    /**
+     * The middle of a postcode district such as SW4, and the borough it's mostly in. Null when it doesn't exist.
+     *
+     * @return array{latitude: float, longitude: float, borough: ?string}|null
+     */
+    public static function locateDistrict(string $district): ?array
+    {
+        $district = strtoupper(trim($district));
+
+        return Cache::remember('postcode-district:'.$district, now()->addDays(90), function () use ($district) {
+            $response = Http::timeout(5)->acceptJson()->get('https://api.postcodes.io/outcodes/'.rawurlencode($district));
+
+            if ($response->notFound()) {
+                return null;
+            }
+
+            $response->throw();
+
+            return [
+                'latitude' => (float) $response->json('result.latitude'),
+                'longitude' => (float) $response->json('result.longitude'),
+                'borough' => $response->json('result.admin_district.0'),
+            ];
+        });
+    }
+
     public static function locate(string $postcode): ?array
     {
         $postcode = self::normalise($postcode);
