@@ -177,8 +177,10 @@
                                 @if ($business->cover_photo_path)
                                     <img src="{{ Storage::disk(config('filesystems.media_disk'))->url($business->cover_photo_path) }}" alt="" class="size-full object-cover transition duration-500 group-hover:scale-105">
                                 @else
-                                    <div class="absolute inset-0 transition duration-500 group-hover:scale-105"><x-paint state="after" :id="'feat'.$i" :seed="31 + $i * 5" :beads="28" /></div>
-                                    <div class="absolute inset-0 flex items-center justify-center"><span class="display text-6xl text-white/90">{{ collect(explode(' ', $business->name))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join('') }}</span></div>
+                                    {{-- No cover photo yet: a licensed stock photo, with the detailer's initials so cards still tell apart. --}}
+                                    <img src="{{ asset('images/photos/'.['wheel-clean.jpg', 'black-mercedes.jpg', 'interior-detail.jpg', 'black-car.jpg', 'foam-wash.jpg'][$i % 5]) }}" alt="" loading="lazy" decoding="async" class="size-full object-cover transition duration-500 group-hover:scale-105">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+                                    <span class="absolute bottom-4 left-4 flex size-11 items-center justify-center rounded-xl bg-white text-sm font-bold text-ink shadow">{{ collect(explode(' ', $business->name))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join('') }}</span>
                                 @endif
                                 @if ($business->service_mode->coversMobile())
                                     <span class="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-xs font-semibold">Comes to you</span>
